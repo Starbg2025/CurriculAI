@@ -1,92 +1,247 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import React, { useState, useRef } from 'react';
-import { CVData, Experience, Education } from '../types';
-import { Plus, Trash2, Wand2, Loader2, Sparkles, Send, Image as ImageIcon, CheckCircle, AlertCircle } from 'lucide-react';
-import { generateCVSummary, generateExperienceDescription, generateFullCVFromPrompt, generateCVFromImages } from '../lib/geminiService';
-import { cn } from '../lib/utils';
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  CheckCircle,
+  Image as ImageIcon,
+  Info,
+  Loader2,
+  Plus,
+  Send,
+  Sparkles,
+  Trash2,
+  Wand2,
+} from "lucide-react";
+import type { CVData, Education, Experience } from "../types";
+import {
+  generateCVFromImages,
+  generateCVSummary,
+  generateExperienceDescription,
+  generateFullCVFromPrompt,
+} from "../lib/geminiService";
+import { hasCvContent, mergeGeneratedWithCurrent } from "../lib/textCleanup";
 
 interface CVFormProps {
   data: CVData;
   onChange: (newData: CVData) => void;
 }
 
+type Notice = {
+  type: "success" | "error" | "info";
+  text: string;
+};
+
+const inputClass =
+  "w-full px-4 py-3 bg-[#F7F4EC] border border-stone-200 rounded-xl text-sm text-slate-800 placeholder:text-stone-400 outline-none transition focus:border-[#7D9274] focus:ring-2 focus:ring-[#DCE6D6]";
+const smallInputClass =
+  "w-full px-4 py-2.5 bg-[#F7F4EC] border border-stone-200 rounded-xl text-sm text-slate-800 placeholder:text-stone-400 outline-none transition focus:border-[#7D9274] focus:ring-2 focus:ring-[#DCE6D6]";
+const labelClass = "text-[11px] font-bold uppercase tracking-[0.12em] text-stone-500";
+
+function parseTagText(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function TagListInput({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+  placeholder: string;
+}) {
+  const [text, setText] = useState(value.join(", "));
+  const lastEmitted = useRef(value.join(", "));
+
+  useEffect(() => {
+    const nextJoined = value.join(", ");
+    if (nextJoined !== lastEmitted.current) {
+      lastEmitted.current = nextJoined;
+      setText(nextJoined);
+    }
+  }, [value]);
+
+  return (
+    <input
+      type="text"
+      className={inputClass}
+      placeholder={placeholder}
+      value={text}
+      onChange={(event) => {
+        const raw = event.target.value;
+        const parsed = parseTagText(raw);
+        setText(raw);
+        lastEmitted.current = parsed.join(", ");
+        onChange(parsed);
+      }}
+    />
+  );
+}
+
 export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
   const [loading, setLoading] = useState<string | null>(null);
   const [magicPrompt, setMagicPrompt] = useState("");
+  const [notice, setNotice] = useState<Notice | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const showNotice = (type: Notice["type"], text: string) => {
+    setNotice({ type, text });
+  };
+
+  const confirmReplaceCurrentCv = (action: string) => {
+    if (!hasCvContent(data)) return true;
+    return window.confirm(
+      `${action} remplacera le CV actuellement dans le formulaire. Veux-tu continuer ?`,
+    );
+  };
+
   const handleMagicGeneration = async () => {
-    if (!magicPrompt) return;
-    setLoading('magic');
-    const fullData = await generateFullCVFromPrompt(magicPrompt);
-    if (fullData) {
-      onChange(fullData);
-      setMagicPrompt("");
+    const prompt = magicPrompt.trim();
+    if (prompt.length < 25) {
+      showNotice(
+        "info",
+        "Écris quelques faits réels avant de générer : poste visé, expérience, école, compétences et disponibilité si tu veux l'ajouter.",
+      );
+      return;
     }
+
+    if (!confirmReplaceCurrentCv("Créer un brouillon à partir de tes notes")) {
+      showNotice("info", "Brouillon annulé. Ton CV actuel n'a pas été touché.");
+      return;
+    }
+
+    setLoading("magic");
+    setNotice(null);
+    const generated = await generateFullCVFromPrompt(prompt);
     setLoading(null);
+
+    if (!generated) {
+      showNotice("error", "Je n'ai pas réussi à créer le brouillon. Réessaie dans un moment, ou remplis le formulaire à la main.");
+      return;
+    }
+
+    onChange(mergeGeneratedWithCurrent(generated, data));
+    setMagicPrompt("");
+    showNotice(
+      "success",
+      "Brouillon créé à partir de tes notes. Relis chaque ligne avant d'envoyer ton CV : si une phrase ne correspond pas à ton parcours, change-la.",
+    );
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    setLoading('image');
-    
-    try {
-      const promises = Array.from(files).map((file: File) => {
-        return new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            resolve((reader.result as string).split(',')[1]);
-          };
-          reader.readAsDataURL(file);
-        });
-      });
+    setLoading("image");
+    setNotice(null);
 
-      const base64Strings = await Promise.all(promises);
-      const fullData = await generateCVFromImages(base64Strings);
-      if (fullData) {
-        onChange(fullData);
+    try {
+      const base64Strings = await Promise.all(
+        Array.from(files).map(
+          (file: File) =>
+            new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve((reader.result as string).split(",")[1]);
+              reader.onerror = () => reject(new Error("Lecture du fichier impossible"));
+              reader.readAsDataURL(file);
+            }),
+        ),
+      );
+
+      const generated = await generateCVFromImages(base64Strings);
+      if (!generated) {
+        showNotice("error", "Je n'ai pas réussi à lire cette image. Essaie une capture plus nette, ou remplis le formulaire à la main.");
+        return;
       }
-      setLoading(null);
-      // Reset input value to allow re-uploading same files
-      if (fileInputRef.current) fileInputRef.current.value = "";
+
+      if (!confirmReplaceCurrentCv("Importer ce CV")) {
+        showNotice("info", "Import annulé. Ton CV actuel n'a pas été touché.");
+        return;
+      }
+
+      onChange(mergeGeneratedWithCurrent(generated, data));
+      showNotice(
+        "success",
+        "CV importé depuis l'image. Vérifie surtout les noms, les dates et les coordonnées : une lecture d'image peut faire des erreurs.",
+      );
     } catch (err) {
       console.error("Images processing error", err);
+      showNotice("error", "L'import a échoué. Réessaie avec une image plus claire, ou continue dans le formulaire.");
+    } finally {
       setLoading(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
   const updatePersonalInfo = (field: keyof typeof data.personalInfo, value: string) => {
     onChange({
       ...data,
-      personalInfo: { ...data.personalInfo, [field]: value }
+      personalInfo: { ...data.personalInfo, [field]: value },
     });
   };
 
   const handleGenerateSummary = async () => {
-    if (!data.personalInfo.jobTitle) {
-      alert("Veuillez d'abord saisir un intitulé de poste.");
+    const jobTitle = data.personalInfo.jobTitle.trim();
+    if (!jobTitle) {
+      showNotice("info", "Ajoute d'abord le poste que tu vises. L'IA a besoin de savoir pour quel emploi tu écris ce résumé.");
       return;
     }
-    setLoading('summary');
-    const summary = await generateCVSummary(data.personalInfo.jobTitle, data.personalInfo.summary || "mon expérience et mes compétences");
-    updatePersonalInfo('summary', summary);
+
+    const facts = [
+      data.personalInfo.summary,
+      ...data.experiences.map((exp) =>
+        [exp.position, exp.company, exp.description].filter(Boolean).join(" — "),
+      ),
+      data.skills.length ? `Compétences : ${data.skills.join(", ")}` : "",
+      data.education.length
+        ? `Formation : ${data.education.map((edu) => [edu.degree, edu.school].filter(Boolean).join(", ")).join("; ")}`
+        : "",
+    ]
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .join("\n");
+
+    if (facts.length < 20) {
+      showNotice(
+        "info",
+        "Écris d'abord 2 ou 3 faits réels dans le résumé, une expérience ou les compétences. L'IA va seulement les formuler, pas inventer ton parcours.",
+      );
+      return;
+    }
+
+    setLoading("summary");
+    setNotice(null);
+    const summary = await generateCVSummary(jobTitle, facts);
     setLoading(null);
+
+    if (!summary) {
+      showNotice("error", "L'IA n'a pas produit de résumé utilisable. Garde ton texte actuel ou réessaie avec des faits plus précis.");
+      return;
+    }
+
+    if (
+      data.personalInfo.summary.trim() &&
+      summary !== data.personalInfo.summary.trim() &&
+      !window.confirm("Remplacer ton résumé actuel par la version proposée ?")
+    ) {
+      showNotice("info", "Résumé gardé tel quel. La proposition n'a pas été appliquée.");
+      return;
+    }
+
+    updatePersonalInfo("summary", summary);
+    showNotice("success", "Résumé mis à jour. Relis-le : il doit sonner comme toi, pas comme une publicité.");
   };
 
   const addExperience = () => {
     const newExp: Experience = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: Math.random().toString(36).slice(2, 11),
       company: "",
       position: "",
       startDate: "",
       endDate: "",
-      description: ""
+      description: "",
     };
     onChange({ ...data, experiences: [...data.experiences, newExp] });
   };
@@ -94,350 +249,483 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
   const updateExperience = (id: string, field: keyof Experience, value: string) => {
     onChange({
       ...data,
-      experiences: data.experiences.map(exp => exp.id === id ? { ...exp, [field]: value } : exp)
+      experiences: data.experiences.map((exp) => (exp.id === id ? { ...exp, [field]: value } : exp)),
     });
   };
 
   const removeExperience = (id: string) => {
-    onChange({ ...data, experiences: data.experiences.filter(exp => exp.id !== id) });
+    onChange({ ...data, experiences: data.experiences.filter((exp) => exp.id !== id) });
   };
 
   const handleGenerateExperience = async (exp: Experience) => {
-    if (!exp.position || !exp.company) {
-      alert("Veuillez saisir le poste et l'entreprise.");
+    if (!exp.position.trim() || !exp.company.trim()) {
+      showNotice("info", "Ajoute le poste et l'entreprise avant de demander une amélioration.");
       return;
     }
+
+    if (exp.description.trim().length < 12) {
+      showNotice(
+        "info",
+        "Écris d'abord 2 ou 3 tâches que tu faisais vraiment. L'IA va les mettre en phrases propres, sans ajouter de résultats inventés.",
+      );
+      return;
+    }
+
     setLoading(exp.id);
-    const desc = await generateExperienceDescription(exp.position, exp.company, exp.description);
-    updateExperience(exp.id, 'description', desc);
+    setNotice(null);
+    const description = await generateExperienceDescription(exp.position, exp.company, exp.description);
     setLoading(null);
+
+    if (!description) {
+      showNotice("error", "L'IA n'a pas produit de texte utilisable pour cette expérience. Ton texte actuel est gardé.");
+      return;
+    }
+
+    if (
+      description !== exp.description.trim() &&
+      !window.confirm("Remplacer ta description actuelle par la version améliorée ?")
+    ) {
+      showNotice("info", "Description gardée telle quelle.");
+      return;
+    }
+
+    updateExperience(exp.id, "description", description);
+    showNotice("success", "Description améliorée. Vérifie qu'elle dit seulement ce que tu as réellement fait.");
   };
 
   const addEducation = () => {
     const newEdu: Education = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: Math.random().toString(36).slice(2, 11),
       school: "",
       degree: "",
       startDate: "",
-      endDate: ""
+      endDate: "",
     };
     onChange({ ...data, education: [...data.education, newEdu] });
   };
 
   const removeEducation = (id: string) => {
-    onChange({ ...data, education: data.education.filter(edu => edu.id !== id) });
+    onChange({ ...data, education: data.education.filter((edu) => edu.id !== id) });
   };
 
   const updateEducation = (id: string, field: keyof Education, value: string) => {
     onChange({
       ...data,
-      education: data.education.map(edu => edu.id === id ? { ...edu, [field]: value } : edu)
+      education: data.education.map((edu) => (edu.id === id ? { ...edu, [field]: value } : edu)),
     });
   };
 
   return (
-    <div className="space-y-12 pb-20">
-      {/* Magic AI Generation */}
-      <section className="bg-gradient-to-br from-stone-900 to-[#3E4E50] p-6 rounded-3xl shadow-xl border border-stone-800">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 bg-[#889E81] rounded-xl flex items-center justify-center">
-            <Sparkles className="text-white w-6 h-6" />
+    <div className="space-y-10 pb-16">
+      {notice && (
+        <div
+          className={`flex gap-3 rounded-2xl border p-4 text-sm leading-relaxed ${
+            notice.type === "success"
+              ? "border-[#C9D8C0] bg-[#F0F6EA] text-[#35502E]"
+              : notice.type === "error"
+                ? "border-red-200 bg-red-50 text-red-800"
+                : "border-[#E7DCC3] bg-[#FBF6E9] text-[#66552A]"
+          }`}
+          role="status"
+        >
+          {notice.type === "success" ? (
+            <CheckCircle className="mt-0.5 h-5 w-5 shrink-0" />
+          ) : notice.type === "error" ? (
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+          ) : (
+            <Info className="mt-0.5 h-5 w-5 shrink-0" />
+          )}
+          <p>{notice.text}</p>
+        </div>
+      )}
+
+      <section className="rounded-3xl border border-[#D8DFD2] bg-[#F3F6EF] p-6 shadow-sm">
+        <div className="mb-4 flex flex-wrap items-start gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3E4E50]">
+            <Sparkles className="h-5 w-5 text-white" />
           </div>
-          <div className="flex-1">
-            <h2 className="text-lg font-bold text-white leading-tight">Génération Magique</h2>
-            <p className="text-stone-400 text-[10px] uppercase font-bold tracking-widest mt-1">Prompt ou Image</p>
+          <div className="min-w-[220px] flex-1">
+            <h2 className="text-lg font-bold leading-tight text-slate-900">Partir de tes notes</h2>
+            <p className="mt-1 text-sm leading-relaxed text-stone-600">
+              Colle tes vraies informations. L'IA les range dans le CV, mais elle ne doit pas inventer
+              d'employeur, de diplôme ou de chiffre.
+            </p>
           </div>
-          <div className="flex items-center gap-2">
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              className="hidden" 
-              accept="image/*" 
+          <div>
+            <input
+              type="file"
+              ref={fileInputRef}
+              className="hidden"
+              accept="image/*"
               multiple
               onChange={handleImageUpload}
               disabled={loading !== null}
             />
-            <button 
+            <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={loading !== null}
-              className="px-4 py-2 bg-white/5 border border-white/10 text-white text-[10px] font-bold rounded-xl hover:bg-white/10 transition-all flex items-center gap-2 disabled:opacity-50"
-              title="Scanner une ou plusieurs images de CV"
+              className="flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-[#7D9274] hover:bg-[#F7FAF3] disabled:opacity-50"
+              title="Importer une ou plusieurs images de CV"
             >
-              {loading === 'image' ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <>
-                  <ImageIcon className="w-4 h-4" />
-                  Scanner Image
-                </>
-              )}
+              {loading === "image" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
+              Importer une image
             </button>
           </div>
         </div>
+
         <div className="relative">
-          <textarea 
-            className="w-full h-24 p-4 bg-white/5 border border-white/10 rounded-2xl text-sm text-white placeholder-stone-500 focus:ring-2 focus:ring-[#889E81] outline-none resize-none transition-all"
-            placeholder="Décrivez votre parcours ou scannez votre ancien CV..."
+          <textarea
+            className="h-28 w-full resize-none rounded-2xl border border-stone-200 bg-white p-4 text-sm leading-relaxed text-slate-800 outline-none transition placeholder:text-stone-400 focus:border-[#7D9274] focus:ring-2 focus:ring-[#DCE6D6]"
+            placeholder="Ex. : Poste visé : caissier. Expérience : aide au comptoir dans un café, service aux clients et préparation de commandes. École : secondaire 5 en cours. Compétences : caisse, service à la clientèle, travail d'équipe."
             value={magicPrompt}
             onChange={(e) => setMagicPrompt(e.target.value)}
           />
-          <button 
+          <button
+            type="button"
             onClick={handleMagicGeneration}
-            disabled={loading === 'magic' || !magicPrompt}
-            className="absolute bottom-3 right-3 p-3 bg-[#889E81] text-white rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:scale-100"
+            disabled={loading !== null || !magicPrompt.trim()}
+            className="absolute bottom-3 right-3 flex items-center gap-2 rounded-xl bg-[#3E4E50] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#2F3D3F] active:scale-95 disabled:opacity-50"
           >
-            {loading === 'magic' ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6" />}
+            {loading === "magic" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            Créer le brouillon
           </button>
         </div>
+
         <div className="mt-4 flex flex-wrap gap-2">
-          {["Étudiant en Marketing", "Développeur Senior", "Infirmier"].map((label) => (
+          {[
+            {
+              label: "Caissier / service",
+              text: "Poste visé : caissier ou service à la clientèle. Expérience : [entreprise, dates, tâches réelles]. École : [école et niveau]. Compétences : [tes vraies compétences].",
+            },
+            {
+              label: "Aide au comptoir",
+              text: "Poste visé : aide au comptoir. Expérience : [café ou restaurant, dates, tâches réelles]. École : [école et niveau]. Compétences : [service, caisse, préparation, travail d'équipe].",
+            },
+            {
+              label: "Étudiant secondaire 5",
+              text: "Poste visé : [emploi cherché]. École : secondaire 5 en cours à [école]. Expériences ou bénévolat : [ce que tu as vraiment fait]. Compétences : [tes vraies compétences].",
+            },
+          ].map((item) => (
             <button
-              key={label}
-              onClick={() => setMagicPrompt(`Je suis un ${label.toLowerCase()}, crée-moi un CV complet et impressionnant.`)}
-              className="text-[10px] bg-white/10 text-stone-300 px-3 py-1 rounded-full hover:bg-white/20 transition-colors border border-white/5"
+              key={item.label}
+              type="button"
+              onClick={() => setMagicPrompt(item.text)}
+              className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-stone-600 transition hover:border-[#7D9274] hover:text-slate-900"
             >
-              + {label}
+              Modèle : {item.label}
             </button>
           ))}
         </div>
       </section>
 
-      {/* Infos Personnelles */}
       <section>
-        <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#889E81] text-white flex items-center justify-center text-sm font-bold shadow-sm">1</div>
-          Informations Personnelles
+        <h2 className="mb-2 flex items-center gap-2 text-xl font-bold text-slate-900">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#7D9274] text-sm font-bold text-white shadow-sm">1</span>
+          Tes coordonnées
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <p className="mb-6 text-sm text-stone-500">Mets seulement les coordonnées que tu veux voir sur le CV envoyé.</p>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase text-slate-400 tracking-wider">Nom Complet</label>
-            <input 
-              type="text" 
-              className="w-full px-4 py-3 bg-[#F5F5F0] border-none rounded-xl text-sm focus:ring-2 focus:ring-[#889E81] outline-none transition-all"
-              placeholder="Jean Dupont"
+            <label className={labelClass}>Nom complet</label>
+            <input
+              type="text"
+              className={inputClass}
+              placeholder="Ex. : Marie Tremblay"
               value={data.personalInfo.fullName}
-              onChange={(e) => updatePersonalInfo('fullName', e.target.value)}
+              onChange={(e) => updatePersonalInfo("fullName", e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase text-slate-400 tracking-wider">Poste Cible</label>
-            <input 
-              type="text" 
-              className="w-full px-4 py-3 bg-[#F5F5F0] border-none rounded-xl text-sm focus:ring-2 focus:ring-[#889E81] outline-none transition-all"
-              placeholder="Développeur Fullstack"
+            <label className={labelClass}>Poste visé</label>
+            <input
+              type="text"
+              className={inputClass}
+              placeholder="Ex. : Caissier, aide au comptoir"
               value={data.personalInfo.jobTitle}
-              onChange={(e) => updatePersonalInfo('jobTitle', e.target.value)}
+              onChange={(e) => updatePersonalInfo("jobTitle", e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase text-slate-400 tracking-wider">Email</label>
-            <input 
-              type="email" 
-              className="w-full px-4 py-3 bg-[#F5F5F0] border-none rounded-xl text-sm focus:ring-2 focus:ring-[#889E81] outline-none transition-all"
-              placeholder="jean.dupont@email.com"
+            <label className={labelClass}>Courriel</label>
+            <input
+              type="email"
+              className={inputClass}
+              placeholder="prenom.nom@exemple.com"
               value={data.personalInfo.email}
-              onChange={(e) => updatePersonalInfo('email', e.target.value)}
+              onChange={(e) => updatePersonalInfo("email", e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase text-slate-400 tracking-wider">Téléphone</label>
-            <input 
-              type="tel" 
-              className="w-full px-4 py-3 bg-[#F5F5F0] border-none rounded-xl text-sm focus:ring-2 focus:ring-[#889E81] outline-none transition-all"
-              placeholder="+33 6 12 34 56 78"
+            <label className={labelClass}>Téléphone</label>
+            <input
+              type="tel"
+              className={inputClass}
+              placeholder="514-555-0123"
               value={data.personalInfo.phone}
-              onChange={(e) => updatePersonalInfo('phone', e.target.value)}
+              onChange={(e) => updatePersonalInfo("phone", e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Ville</label>
+            <input
+              type="text"
+              className={inputClass}
+              placeholder="Montréal, QC"
+              value={data.personalInfo.location}
+              onChange={(e) => updatePersonalInfo("location", e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Site web ou portfolio</label>
+            <input
+              type="text"
+              className={inputClass}
+              placeholder="Ex. : monprojet.netlify.app"
+              value={data.personalInfo.website}
+              onChange={(e) => updatePersonalInfo("website", e.target.value)}
             />
           </div>
         </div>
+
         <div className="mt-6 space-y-2">
-          <div className="flex justify-between items-center">
-            <label className="text-xs font-bold uppercase text-slate-400 tracking-wider">Résumé Professionnel</label>
-            <button 
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className={labelClass}>Résumé</label>
+            <button
+              type="button"
               onClick={handleGenerateSummary}
-              disabled={loading === 'summary'}
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-[#889E81] text-white text-xs font-bold rounded-full hover:shadow-lg hover:shadow-[#889E81]/30 transition-all disabled:opacity-50"
+              disabled={loading !== null}
+              className="flex items-center gap-1.5 rounded-full bg-[#7D9274] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[#6B8063] disabled:opacity-50"
             >
-              {loading === 'summary' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
-              Optimisation IA
+              {loading === "summary" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+              Formuler avec l'IA
             </button>
           </div>
-          <textarea 
-            className="w-full h-32 px-4 py-3 bg-[#F5F5F0] border-none rounded-xl text-sm focus:ring-2 focus:ring-[#889E81] outline-none transition-all resize-none"
-            placeholder="Décrivez votre parcours..."
+          <textarea
+            className={`${inputClass} h-32 resize-none leading-relaxed`}
+            placeholder="2 ou 3 phrases : ton expérience réelle, tes forces et le type d'emploi que tu cherches."
             value={data.personalInfo.summary}
-            onChange={(e) => updatePersonalInfo('summary', e.target.value)}
+            onChange={(e) => updatePersonalInfo("summary", e.target.value)}
           />
+          <p className="text-xs leading-relaxed text-stone-500">
+            L'IA part de ce que tu écris ici et dans tes expériences. Si tu ne donnes pas de fait, elle ne doit pas l'inventer.
+          </p>
         </div>
       </section>
 
-      {/* Expériences */}
       <section>
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#E5D3B3] text-[#3E4E50] flex items-center justify-center text-sm font-bold shadow-sm">2</div>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E5D3B3] text-sm font-bold text-[#3E4E50] shadow-sm">2</span>
             Expériences
           </h2>
-          <button 
+          <button
+            type="button"
             onClick={addExperience}
-            className="flex items-center gap-1 px-4 py-2 bg-[#3E4E50] text-white text-xs font-bold rounded-xl hover:bg-[#2C3839] transition-all shadow-sm"
+            className="flex items-center gap-1 rounded-xl bg-[#3E4E50] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#2F3D3F]"
           >
-            <Plus className="w-4 h-4" /> Ajouter
+            <Plus className="h-4 w-4" /> Ajouter
           </button>
         </div>
-        
+        <p className="mb-6 text-sm text-stone-500">
+          Emploi, stage, bénévolat ou projet sérieux : mets ce que tu as vraiment fait. Les chiffres seulement si tu les connais.
+        </p>
+
         <div className="space-y-6">
           {data.experiences.map((exp) => (
-            <div key={exp.id} className="p-6 bg-[#FDFCF7] border border-stone-100 rounded-2xl relative group shadow-sm">
-              <button 
+            <div key={exp.id} className="relative rounded-2xl border border-stone-200 bg-[#FDFBF6] p-5 shadow-sm">
+              <button
+                type="button"
+                aria-label="Supprimer cette expérience"
                 onClick={() => removeExperience(exp.id)}
-                className="absolute -top-2 -right-2 w-7 h-7 bg-white border border-stone-200 rounded-full flex items-center justify-center text-red-400 hover:bg-red-50 transition-all shadow-md z-10"
+                className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-white text-red-400 shadow-md transition hover:bg-red-50"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="h-4 w-4" />
               </button>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                <input 
-                  type="text" 
-                  placeholder="Poste"
-                  className="px-4 py-2.5 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#889E81]"
-                  value={exp.position}
-                  onChange={(e) => updateExperience(exp.id, 'position', e.target.value)}
-                />
-                <input 
-                  type="text" 
-                  placeholder="Entreprise"
-                  className="px-4 py-2.5 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#889E81]"
-                  value={exp.company}
-                  onChange={(e) => updateExperience(exp.id, 'company', e.target.value)}
-                />
-                <input 
-                  type="text" 
-                  placeholder="Date Début"
-                  className="px-4 py-2.5 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#889E81]"
-                  value={exp.startDate}
-                  onChange={(e) => updateExperience(exp.id, 'startDate', e.target.value)}
-                />
-                <input 
-                  type="text" 
-                  placeholder="Date Fin"
-                  className="px-4 py-2.5 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#889E81]"
-                  value={exp.endDate}
-                  onChange={(e) => updateExperience(exp.id, 'endDate', e.target.value)}
-                />
+
+              <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className={labelClass}>Poste</label>
+                  <input
+                    type="text"
+                    placeholder="Ex. : Caissier"
+                    className={smallInputClass}
+                    value={exp.position}
+                    onChange={(e) => updateExperience(exp.id, "position", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className={labelClass}>Entreprise ou lieu</label>
+                  <input
+                    type="text"
+                    placeholder="Ex. : Marché du quartier"
+                    className={smallInputClass}
+                    value={exp.company}
+                    onChange={(e) => updateExperience(exp.id, "company", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className={labelClass}>Début</label>
+                  <input
+                    type="text"
+                    placeholder="Ex. : juin 2024"
+                    className={smallInputClass}
+                    value={exp.startDate}
+                    onChange={(e) => updateExperience(exp.id, "startDate", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className={labelClass}>Fin</label>
+                  <input
+                    type="text"
+                    placeholder="Ex. : août 2024 ou Présent"
+                    className={smallInputClass}
+                    value={exp.endDate}
+                    onChange={(e) => updateExperience(exp.id, "endDate", e.target.value)}
+                  />
+                </div>
               </div>
-              
+
               <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Missions & Résultats</label>
-                  <button 
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className={labelClass}>Ce que tu faisais</label>
+                  <button
+                    type="button"
                     onClick={() => handleGenerateExperience(exp)}
-                    disabled={loading === exp.id}
-                    className="flex items-center gap-1.5 px-3 py-1 bg-[#889E81]/10 text-[#6B7F65] text-xs font-bold rounded-lg hover:bg-[#889E81]/20 transition-all disabled:opacity-50"
+                    disabled={loading !== null}
+                    className="flex items-center gap-1.5 rounded-lg bg-[#EDF3E8] px-3 py-1.5 text-xs font-bold text-[#52684B] transition hover:bg-[#DFEBD6] disabled:opacity-50"
                   >
-                    {loading === exp.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
-                    Amélioration par l'IA
+                    {loading === exp.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                    Mettre en phrases propres
                   </button>
                 </div>
-                <textarea 
-                  className="w-full h-24 px-4 py-3 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none resize-none focus:ring-2 focus:ring-[#889E81]"
-                  placeholder="Détaillez vos succès..."
+                <textarea
+                  className={`${smallInputClass} h-28 resize-none leading-relaxed`}
+                  placeholder="Ex. : Accueillir les clients, enregistrer les articles, encaisser les paiements, ranger les produits."
                   value={exp.description}
-                  onChange={(e) => updateExperience(exp.id, 'description', e.target.value)}
+                  onChange={(e) => updateExperience(exp.id, "description", e.target.value)}
                 />
               </div>
             </div>
           ))}
+
           {data.experiences.length === 0 && (
-            <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-xl">
-              <p className="text-sm text-slate-400">Aucune expérience ajoutée.</p>
+            <div className="rounded-2xl border-2 border-dashed border-stone-200 py-10 text-center">
+              <p className="text-sm text-stone-500">Aucune expérience pour le moment. Ajoute un emploi, un bénévolat ou un projet que tu peux expliquer en entrevue.</p>
             </div>
           )}
         </div>
       </section>
 
-      {/* Formation */}
-       <section>
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#C2A87E] text-white flex items-center justify-center text-sm font-bold shadow-sm">3</div>
-            Formations
+      <section>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#C2A87E] text-sm font-bold text-white shadow-sm">3</span>
+            Formation
           </h2>
-          <button 
+          <button
+            type="button"
             onClick={addEducation}
-            className="flex items-center gap-1 px-4 py-2 bg-[#3E4E50] text-white text-xs font-bold rounded-xl hover:bg-[#2C3839] transition-all shadow-sm"
+            className="flex items-center gap-1 rounded-xl bg-[#3E4E50] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#2F3D3F]"
           >
-            <Plus className="w-4 h-4" /> Ajouter
+            <Plus className="h-4 w-4" /> Ajouter
           </button>
         </div>
-        
+        <p className="mb-6 text-sm text-stone-500">École, diplôme en cours ou formation terminée. Si c'est en cours, écris-le clairement.</p>
+
         <div className="space-y-4">
           {data.education.map((edu) => (
-            <div key={edu.id} className="p-6 bg-[#FDFCF7] border border-stone-100 rounded-2xl grid grid-cols-1 sm:grid-cols-2 gap-4 relative shadow-sm">
-              <button 
+            <div key={edu.id} className="relative grid grid-cols-1 gap-4 rounded-2xl border border-stone-200 bg-[#FDFBF6] p-5 shadow-sm sm:grid-cols-2">
+              <button
+                type="button"
+                aria-label="Supprimer cette formation"
                 onClick={() => removeEducation(edu.id)}
-                className="absolute -top-2 -right-2 w-7 h-7 bg-white border border-stone-200 rounded-full flex items-center justify-center text-red-500 hover:bg-red-50 transition-all shadow-md z-10"
+                className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-white text-red-500 shadow-md transition hover:bg-red-50"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="h-4 w-4" />
               </button>
-              <input 
-                type="text" 
-                placeholder="Diplôme"
-                className="px-4 py-2.5 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#889E81]"
-                value={edu.degree}
-                onChange={(e) => updateEducation(edu.id, 'degree', e.target.value)}
-              />
-              <input 
-                type="text" 
-                placeholder="École / Université"
-                className="px-4 py-2.5 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#889E81]"
-                value={edu.school}
-                onChange={(e) => updateEducation(edu.id, 'school', e.target.value)}
-              />
-              <input 
-                type="text" 
-                placeholder="Année début"
-                className="px-4 py-2.5 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#889E81]"
-                value={edu.startDate}
-                onChange={(e) => updateEducation(edu.id, 'startDate', e.target.value)}
-              />
-              <input 
-                type="text" 
-                placeholder="Année fin"
-                className="px-4 py-2.5 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#889E81]"
-                value={edu.endDate}
-                onChange={(e) => updateEducation(edu.id, 'endDate', e.target.value)}
-              />
+              <div className="space-y-1.5">
+                <label className={labelClass}>Diplôme ou niveau</label>
+                <input
+                  type="text"
+                  placeholder="Ex. : Secondaire 5 (en cours)"
+                  className={smallInputClass}
+                  value={edu.degree}
+                  onChange={(e) => updateEducation(edu.id, "degree", e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className={labelClass}>École</label>
+                <input
+                  type="text"
+                  placeholder="Ex. : École secondaire ..."
+                  className={smallInputClass}
+                  value={edu.school}
+                  onChange={(e) => updateEducation(edu.id, "school", e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className={labelClass}>Début</label>
+                <input
+                  type="text"
+                  placeholder="Ex. : 2021"
+                  className={smallInputClass}
+                  value={edu.startDate}
+                  onChange={(e) => updateEducation(edu.id, "startDate", e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className={labelClass}>Fin prévue ou obtenue</label>
+                <input
+                  type="text"
+                  placeholder="Ex. : 2026"
+                  className={smallInputClass}
+                  value={edu.endDate}
+                  onChange={(e) => updateEducation(edu.id, "endDate", e.target.value)}
+                />
+              </div>
             </div>
           ))}
+
+          {data.education.length === 0 && (
+            <div className="rounded-2xl border-2 border-dashed border-stone-200 py-8 text-center">
+              <p className="text-sm text-stone-500">Aucune formation ajoutée.</p>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Compétences (Quick Tags) */}
       <section>
-        <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#3E4E50] text-white flex items-center justify-center text-sm font-bold shadow-sm">4</div>
-          Compétences & Langues
+        <h2 className="mb-2 flex items-center gap-2 text-xl font-bold text-slate-900">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3E4E50] text-sm font-bold text-white shadow-sm">4</span>
+          Compétences, langues et intérêts
         </h2>
+        <p className="mb-6 text-sm text-stone-500">Sépare chaque élément par une virgule. Les espaces dans « service à la clientèle » restent normaux.</p>
+
         <div className="space-y-6">
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase text-slate-400 tracking-wider block mb-2">Compétences (séparées par une virgule)</label>
-            <input 
-              type="text" 
-              className="w-full px-4 py-3 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#889E81]"
-              placeholder="React, TypeScript, Node.js..."
-              value={data.skills.join(', ')}
-              onChange={(e) => onChange({ ...data, skills: e.target.value.split(',').map(s => s.trim()).filter(s => s !== "") })}
+            <label className={labelClass}>Compétences</label>
+            <TagListInput
+              value={data.skills}
+              onChange={(skills) => onChange({ ...data, skills })}
+              placeholder="Service à la clientèle, caisse, travail d'équipe"
             />
           </div>
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase text-slate-400 tracking-wider block mb-2">Langues</label>
-            <input 
-              type="text" 
-              className="w-full px-4 py-3 bg-[#F5F5F0] border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#889E81]"
-              placeholder="Français (Natif), Anglais (C1)..."
-              value={data.languages.join(', ')}
-              onChange={(e) => onChange({ ...data, languages: e.target.value.split(',').map(s => s.trim()).filter(s => s !== "") })}
+            <label className={labelClass}>Langues</label>
+            <TagListInput
+              value={data.languages}
+              onChange={(languages) => onChange({ ...data, languages })}
+              placeholder="Français, anglais fonctionnel"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className={labelClass}>Centres d'intérêt (optionnel)</label>
+            <TagListInput
+              value={data.interests}
+              onChange={(interests) => onChange({ ...data, interests })}
+              placeholder="Échecs, soccer, bénévolat"
             />
           </div>
         </div>

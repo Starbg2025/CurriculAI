@@ -1,104 +1,410 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+import { useEffect, useState } from "react";
+import { CheckCircle, Download, FileText, Info, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
+import { CVForm } from "./components/CVForm";
+import { CVPreview } from "./components/CVPreview";
+import { initialCVData, type CVData } from "./types";
+import { hasCvContent, normalizeCVData, stripMarkdownLite } from "./lib/textCleanup";
 
-import { useState, useRef } from 'react';
-import { CVForm } from './components/CVForm';
-import { CVPreview } from './components/CVPreview';
-import { CVData, initialCVData } from './types';
-import { Download, Sparkles, Loader2 } from 'lucide-react';
-import { motion } from 'motion/react';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+const STORAGE_KEY = "curriculai-cv-v1";
+
+type Notice = {
+  type: "success" | "error" | "info";
+  text: string;
+};
+
+function loadSavedCv(): CVData {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return initialCVData;
+    return normalizeCVData(JSON.parse(raw), { preserveEmptyEntries: true });
+  } catch {
+    return initialCVData;
+  }
+}
+
+function sanitizeFilename(name: string): string {
+  const cleaned = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return cleaned || "CV";
+}
+
+function pdfText(text: string): string {
+  return stripMarkdownLite(text).replace(/\s+/g, " ").trim();
+}
+
+function pdfLines(text: string): string[] {
+  return stripMarkdownLite(text)
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean);
+}
+
+function dateRange(startDate: string, endDate: string): string {
+  const start = startDate.trim();
+  const end = endDate.trim();
+  if (start && end) return `${start} — ${end}`;
+  if (start) return `${start} — Présent`;
+  return end;
+}
+
+async function exportTextPdf(data: CVData) {
+  const { jsPDF } = await import("jspdf");
+  const name = pdfText(data.personalInfo.fullName) || "CV";
+  const jobTitle = pdfText(data.personalInfo.jobTitle);
+  const pdf = new jsPDF({ unit: "mm", format: "a4" });
+  const pageWidth = 210;
+  const margin = 14;
+  const contentWidth = pageWidth - margin * 2;
+  let y = 46;
+
+  pdf.setProperties({
+    title: `CV ${name}`,
+    author: name,
+    subject: "Curriculum vitae",
+    creator: "CurriculAI",
+  });
+
+  const ensureSpace = (needed: number) => {
+    if (y + needed > 282) {
+      pdf.addPage();
+      y = 20;
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+      pdf.setTextColor(120, 113, 108);
+      pdf.text(`CV — ${name}`, margin, 12);
+      pdf.setDrawColor(231, 229, 228);
+      pdf.line(margin, 14, pageWidth - margin, 14);
+    }
+  };
+
+  const addParagraph = (text: string, size = 10, lineHeight = 5.2, color: [number, number, number] = [51, 65, 85]) => {
+    const clean = pdfText(text);
+    if (!clean) return;
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(size);
+    pdf.setTextColor(...color);
+    const lines = pdf.splitTextToSize(clean, contentWidth) as string[];
+    lines.forEach((line) => {
+      ensureSpace(lineHeight);
+      pdf.text(line, margin, y);
+      y += lineHeight;
+    });
+  };
+
+  const addBullet = (text: string) => {
+    const clean = pdfText(text);
+    if (!clean) return;
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(9.8);
+    pdf.setTextColor(51, 65, 85);
+    const lines = pdf.splitTextToSize(clean, contentWidth - 7) as string[];
+    lines.forEach((line, index) => {
+      ensureSpace(5);
+      if (index === 0) {
+        pdf.setTextColor(125, 146, 116);
+        pdf.text("•", margin + 1, y);
+        pdf.setTextColor(51, 65, 85);
+      }
+      pdf.text(line, margin + 6, y);
+      y += 5;
+    });
+  };
+
+  const addSection = (title: string) => {
+    ensureSpace(13);
+    y += 3;
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(11);
+    pdf.setTextColor(62, 78, 80);
+    pdf.text(title.toUpperCase(), margin, y);
+    y += 2.5;
+    pdf.setDrawColor(220, 230, 214);
+    pdf.setLineWidth(0.35);
+    pdf.line(margin, y, pageWidth - margin, y);
+    y += 6;
+  };
+
+  pdf.setFillColor(62, 78, 80);
+  pdf.rect(0, 0, pageWidth, 36, "F");
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(22);
+  pdf.setTextColor(255, 255, 255);
+  pdf.text(name, margin, 16);
+
+  if (jobTitle) {
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(9.5);
+    pdf.setTextColor(220, 230, 214);
+    pdf.text(jobTitle.toUpperCase(), margin, 23);
+  }
+
+  const contact = [
+    data.personalInfo.email,
+    data.personalInfo.phone,
+    data.personalInfo.location,
+    data.personalInfo.website,
+  ]
+    .map(pdfText)
+    .filter(Boolean)
+    .join("  •  ");
+
+  if (contact) {
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(8.5);
+    pdf.setTextColor(245, 245, 244);
+    const contactLines = pdf.splitTextToSize(contact, contentWidth) as string[];
+    pdf.text(contactLines.slice(0, 2), margin, 30);
+  }
+
+  if (pdfText(data.personalInfo.summary)) {
+    addSection("Profil");
+    addParagraph(data.personalInfo.summary, 10.2, 5.4);
+  }
+
+  const experiences = data.experiences.filter(
+    (exp) => exp.position.trim() || exp.company.trim() || exp.description.trim() || exp.startDate.trim() || exp.endDate.trim(),
+  );
+  if (experiences.length > 0) {
+    addSection("Expériences");
+    experiences.forEach((exp) => {
+      ensureSpace(16);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(11.2);
+      pdf.setTextColor(15, 23, 42);
+      pdf.text(pdfText(exp.position) || "Expérience", margin, y);
+      y += 5;
+
+      const meta = [pdfText(exp.company), dateRange(exp.startDate, exp.endDate)].filter(Boolean).join("  •  ");
+      if (meta) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(9.3);
+        pdf.setTextColor(120, 113, 108);
+        pdf.text(meta, margin, y);
+        y += 5.5;
+      }
+
+      const lines = pdfLines(exp.description);
+      if (lines.length > 1) {
+        lines.forEach(addBullet);
+      } else if (lines.length === 1) {
+        addParagraph(lines[0], 9.8, 5.1);
+      }
+      y += 3;
+    });
+  }
+
+  const education = data.education.filter(
+    (edu) => edu.degree.trim() || edu.school.trim() || edu.startDate.trim() || edu.endDate.trim(),
+  );
+  if (education.length > 0) {
+    addSection("Formation");
+    education.forEach((edu) => {
+      ensureSpace(12);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(10.5);
+      pdf.setTextColor(15, 23, 42);
+      pdf.text(pdfText(edu.degree) || "Formation", margin, y);
+      y += 5;
+      const meta = [pdfText(edu.school), dateRange(edu.startDate, edu.endDate)].filter(Boolean).join("  •  ");
+      if (meta) addParagraph(meta, 9.3, 4.8, [120, 113, 108]);
+      y += 2;
+    });
+  }
+
+  if (data.skills.length > 0) {
+    addSection("Compétences");
+    addParagraph(data.skills.map(pdfText).filter(Boolean).join("  •  "), 9.8, 5.1);
+  }
+
+  if (data.languages.length > 0) {
+    addSection("Langues");
+    addParagraph(data.languages.map(pdfText).filter(Boolean).join("  •  "), 9.8, 5.1);
+  }
+
+  if (data.interests.length > 0) {
+    addSection("Centres d'intérêt");
+    addParagraph(data.interests.map(pdfText).filter(Boolean).join("  •  "), 9.8, 5.1);
+  }
+
+  pdf.save(`CV_${sanitizeFilename(name)}.pdf`);
+}
 
 export default function App() {
-  const [cvData, setCvData] = useState<CVData>(initialCVData);
-  const cvRef = useRef<HTMLDivElement>(null);
+  const [initialData] = useState<CVData>(loadSavedCv);
+  const [cvData, setCvData] = useState<CVData>(initialData);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(() =>
+    hasCvContent(initialData)
+      ? { type: "info", text: "Brouillon restauré depuis cet appareil. Tu peux continuer où tu étais rendu." }
+      : null,
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cvData));
+      setSavedAt(
+        new Date().toLocaleTimeString("fr-CA", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      );
+    } catch {
+      setSavedAt(null);
+    }
+  }, [cvData]);
 
   const handleExportPdf = async () => {
-    if (!cvRef.current) return;
+    if (!cvData.personalInfo.fullName.trim()) {
+      setNotice({ type: "error", text: "Ajoute ton nom complet avant de télécharger le PDF." });
+      return;
+    }
+    if (!hasCvContent(cvData)) {
+      setNotice({ type: "error", text: "Ton CV est encore vide. Ajoute au moins une expérience, une formation ou des compétences." });
+      return;
+    }
+
     setIsExportingPdf(true);
-    
+    setNotice(null);
     try {
-      const element = cvRef.current;
-      const canvas = await html2canvas(element, {
-        scale: 2, // Quality
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#FFFFFF',
-        windowWidth: 800 // Consistent width for CV rendering
+      await exportTextPdf(cvData);
+      setNotice({
+        type: "success",
+        text: "PDF téléchargé. Ouvre-le une fois avant de l'envoyer : vérifie les dates, les coordonnées et les phrases que l'IA a formulées.",
       });
-      
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'px',
-        format: [canvas.width, canvas.height]
-      });
-      
-      pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-      pdf.save(`CV_${cvData.personalInfo.fullName.replace(/\s+/g, '_') || 'CV'}_CurriculAI.pdf`);
     } catch (error) {
       console.error("PDF Export Error:", error);
+      setNotice({ type: "error", text: "Le PDF n'a pas pu être créé. Réessaie, ou copie ton texte avant de recommencer." });
     } finally {
       setIsExportingPdf(false);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[#F9F8F4] flex flex-col font-sans text-slate-800 relative">
-      {/* Off-screen container for printing - always in DOM but not visible to user */}
-      <div className="absolute -top-[10000px] -left-[10000px] pointer-events-none no-print">
-        <div ref={cvRef} className="w-[800px] bg-white">
-          <CVPreview data={cvData} />
-        </div>
-      </div>
+  const handleReset = () => {
+    if (!hasCvContent(cvData)) return;
+    if (!window.confirm("Effacer le brouillon actuel et recommencer à zéro ?")) return;
+    setCvData(initialCVData);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Le formulaire est déjà vidé; le stockage local n'est pas critique ici.
+    }
+    setNotice({ type: "success", text: "Brouillon effacé. Tu peux recommencer avec tes vraies informations." });
+  };
 
-      {/* Navbar */}
-      <nav className="h-16 bg-white border-b border-stone-200 px-4 md:px-8 flex items-center justify-between sticky top-0 z-50">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-[#889E81] rounded-lg flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5 text-white" />
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F7F3EA] font-sans text-slate-800">
+      <nav className="sticky top-0 z-50 flex min-h-16 items-center justify-between gap-3 border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3E4E50]">
+            <FileText className="h-5 w-5 text-white" />
           </div>
-          <div>
-            <h1 className="text-lg md:text-xl font-semibold text-slate-900 tracking-tight italic leading-none truncate max-w-[120px] md:max-w-none">CurriculAI</h1>
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-bold leading-none tracking-tight text-slate-900 md:text-xl">CurriculAI</h1>
+            <p className="mt-1 hidden text-xs font-medium text-stone-500 sm:block">Un CV honnête, prêt à envoyer</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 md:gap-3">
-          <button 
+          <button
+            type="button"
+            onClick={handleReset}
+            className="hidden items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-600 transition hover:border-stone-300 hover:text-slate-900 sm:flex"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Recommencer
+          </button>
+          <button
+            type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf}
-            className="flex items-center gap-2 px-4 md:px-6 py-2 md:py-2.5 bg-[#3E4E50] text-white rounded-xl text-xs md:text-sm font-bold hover:bg-[#2C3839] transition-all shadow-lg active:scale-95 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-[#3E4E50] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#2F3D3F] active:scale-95 disabled:opacity-50 md:px-6 md:text-sm"
           >
-            {isExportingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 shrink-0" />}
-            <span>PDF</span>
+            {isExportingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 shrink-0" />}
+            <span>Télécharger le PDF</span>
           </button>
         </div>
       </nav>
 
-      <main className="flex-1 flex flex-col xl:flex-row relative overflow-y-auto xl:overflow-hidden">
-        <div className="w-full flex flex-col xl:flex-row h-full p-4 md:p-6 gap-6">
-          {/* Editor Area */}
-          <div className="w-full xl:flex-1 max-w-2xl mx-auto h-fit xl:h-full xl:overflow-y-auto bg-white p-6 md:p-8 rounded-3xl border border-stone-200 shadow-sm">
-            <CVForm data={cvData} onChange={setCvData} />
-          </div>
-
-          {/* Side Preview (Always visible) */}
-          <div className="w-full xl:w-[600px] h-fit xl:h-full bg-[#E8E7E0] rounded-3xl p-4 md:p-8 flex items-start justify-center overflow-hidden xl:overflow-y-auto no-print">
-            <div className="scale-[0.6] sm:scale-[0.8] xl:scale-[0.7] origin-top transition-all">
-              <CVPreview data={cvData} />
+      <main className="mx-auto flex w-full max-w-[1500px] flex-1 flex-col gap-6 p-4 md:p-6">
+        <section className="rounded-3xl border border-[#E3DCCB] bg-white p-6 shadow-sm md:p-8">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-3xl">
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#7D9274]">Créé à Montréal</p>
+              <h2 className="font-serif text-3xl font-semibold leading-tight text-slate-900 md:text-4xl">
+                Un CV propre, sans inventer ton parcours.
+              </h2>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone-600 md:text-base">
+                Écris ce que tu as vraiment fait. CurriculAI t'aide à formuler, à ranger et à exporter,
+                mais il ne doit pas fabriquer de diplôme, d'employeur ou de chiffre à ta place.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs font-semibold text-stone-600">
+              <span className="rounded-full bg-[#F3F6EF] px-3 py-1.5">Aucun compte</span>
+              <span className="rounded-full bg-[#F3F6EF] px-3 py-1.5">Aperçu en direct</span>
+              <span className="rounded-full bg-[#F3F6EF] px-3 py-1.5">PDF texte léger</span>
             </div>
           </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-stone-500">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-[#7D9274]" />
+              Ton brouillon reste sur ton appareil{savedAt ? ` — enregistré à ${savedAt}` : ""}.
+            </span>
+            <span>L'IA reçoit seulement le texte que tu lui demandes de formuler.</span>
+          </div>
+
+          {notice && (
+            <div
+              className={`mt-5 flex gap-3 rounded-2xl border p-4 text-sm leading-relaxed ${
+                notice.type === "success"
+                  ? "border-[#C9D8C0] bg-[#F0F6EA] text-[#35502E]"
+                  : notice.type === "error"
+                    ? "border-red-200 bg-red-50 text-red-800"
+                    : "border-[#E7DCC3] bg-[#FBF6E9] text-[#66552A]"
+              }`}
+              role="status"
+            >
+              {notice.type === "success" ? (
+                <CheckCircle className="mt-0.5 h-5 w-5 shrink-0" />
+              ) : (
+                <Info className="mt-0.5 h-5 w-5 shrink-0" />
+              )}
+              <p>{notice.text}</p>
+            </div>
+          )}
+        </section>
+
+        <div className="flex flex-col gap-6 xl:flex-row">
+          <section className="w-full rounded-3xl border border-stone-200 bg-white p-6 shadow-sm md:p-8 xl:max-w-2xl xl:flex-1">
+            <CVForm data={cvData} onChange={setCvData} />
+          </section>
+
+          <section className="no-print w-full rounded-3xl border border-[#DDD8C9] bg-[#ECE8DC] p-4 shadow-sm md:p-6 xl:w-[640px]">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2 px-1">
+              <div>
+                <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#3E4E50]">Aperçu</h2>
+                <p className="mt-1 text-xs leading-relaxed text-stone-600">
+                  Le PDF garde les mêmes informations, dans une mise en page texte propre et légère.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start justify-center overflow-hidden">
+              <div className="origin-top scale-[0.58] transition-all sm:scale-[0.78] xl:scale-[0.72]">
+                <CVPreview data={cvData} />
+              </div>
+            </div>
+          </section>
         </div>
       </main>
 
-      {/* Credit Footer */}
-      <footer className="h-10 bg-white border-t border-stone-200 flex items-center justify-center">
-        <p className="text-[10px] font-bold text-stone-400 uppercase tracking-[0.2em]">
-          Créé par <span className="text-[#889E81]">Benit Madimba</span>
+      <footer className="border-t border-stone-200 bg-white px-4 py-4 text-center">
+        <p className="text-xs leading-relaxed text-stone-500">
+          Conçu par <span className="font-bold text-[#5F7557]">Beni Madimba Yombo</span> à Montréal.
+          Tes informations restent dans ton navigateur; relis toujours ton CV avant de l'envoyer.
         </p>
       </footer>
     </div>

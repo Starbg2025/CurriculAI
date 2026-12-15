@@ -1,324 +1,106 @@
 /**
- * @license
- * SPDX-License-Identifier: Apache-2.0
+ * Appels IA de CurriculAI.
+ *
+ * La clé Gemini reste côté serveur, dans la fonction Netlify
+ * `netlify/functions/gemini.mjs`. Le navigateur envoie seulement les notes
+ * de l'utilisateur et reçoit un texte déjà nettoyé avant affichage.
  */
 
-import { GoogleGenAI, Type } from "@google/genai";
-import { CVData } from "../types";
+import type { CVData } from "../types";
+import { cleanAiText, normalizeCVData } from "./textCleanup";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+interface GeminiResponse<T> {
+  result?: T;
+  text?: string;
+  error?: string;
+}
+
+async function callGemini<T>(action: string, payload: Record<string, unknown>): Promise<GeminiResponse<T>> {
+  const response = await fetch("/.netlify/functions/gemini", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, payload }),
+  });
+
+  const data = (await response.json().catch(() => ({}))) as GeminiResponse<T>;
+  if (!response.ok) {
+    throw new Error(data.error || "L'IA n'a pas répondu correctement.");
+  }
+  return data;
+}
 
 export async function generateFullCVFromPrompt(prompt: string): Promise<CVData | null> {
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: `Tu es un consultant expert en recrutement de haut niveau. Ta mission est de créer un CV ULTRA-PROFESSIONNEL, moderne et impactant en français à partir de cette demande : "${prompt}". 
-      
-      CONSIGNES DE RÉDACTION :
-      - Utilise un vocabulaire soutenu et des verbes d'action puissants (ex: "Piloté", "Optimisé", "Architecturé").
-      - Pour les expériences, crée des descriptions détaillées avec des puces (•) incluant des résultats chiffrés fictifs mais réalistes (ex: "+20% de productivité").
-      - Le résumé profil doit être inspirant et positionner le candidat comme un expert.
-      - Invente des détails cohérents (entreprises prestigieuses, diplômes reconnus) si nécessaire.
-      - Ne fais pas de CV "basique", vise l'excellence comme si un coach y avait passé 2 jours.`,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            personalInfo: {
-              type: Type.OBJECT,
-              properties: {
-                fullName: { type: Type.STRING },
-                jobTitle: { type: Type.STRING },
-                email: { type: Type.STRING },
-                phone: { type: Type.STRING },
-                location: { type: Type.STRING },
-                website: { type: Type.STRING },
-                summary: { type: Type.STRING },
-              },
-              required: ["fullName", "jobTitle", "summary"]
-            },
-            experiences: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  company: { type: Type.STRING },
-                  position: { type: Type.STRING },
-                  startDate: { type: Type.STRING },
-                  endDate: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                },
-                required: ["id", "company", "position", "startDate", "description"]
-              }
-            },
-            education: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  school: { type: Type.STRING },
-                  degree: { type: Type.STRING },
-                  startDate: { type: Type.STRING },
-                  endDate: { type: Type.STRING },
-                },
-                required: ["id", "school", "degree", "startDate", "endDate"]
-              }
-            },
-            skills: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
-            },
-            languages: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
-            },
-            interests: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
-            }
-          },
-          required: ["personalInfo", "experiences", "education", "skills", "languages", "interests"]
-        }
-      }
-    });
-
-    const text = response.text?.trim() || "";
-    return JSON.parse(text) as CVData;
+    const data = await callGemini<unknown>("fullCv", { prompt });
+    return data.result ? normalizeCVData(data.result) : null;
   } catch (error) {
-    console.error("Gemini Full CV Generation Error:", error);
+    console.error("Génération du CV impossible :", error);
     return null;
   }
 }
 
 export async function generateCVFromImages(base64Images: string[]): Promise<CVData | null> {
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: [
-        {
-          role: "user",
-          parts: [
-            { text: "Analyse ces images de CV (qui peuvent être plusieurs pages d'un même CV) et extrait toutes les informations structurées en français. Regroupe les informations de toutes les pages de façon cohérente. Si des informations manquent, laisse les champs vides ou invente des détails cohérents pour un profil professionnel complet. Le but est de recréer fidèlement le contenu du CV original." },
-            ...base64Images.map(img => ({
-              inlineData: {
-                mimeType: "image/jpeg",
-                data: img
-              }
-            }))
-          ]
-        }
-      ],
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            personalInfo: {
-              type: Type.OBJECT,
-              properties: {
-                fullName: { type: Type.STRING },
-                jobTitle: { type: Type.STRING },
-                email: { type: Type.STRING },
-                phone: { type: Type.STRING },
-                location: { type: Type.STRING },
-                website: { type: Type.STRING },
-                summary: { type: Type.STRING },
-              },
-              required: ["fullName", "jobTitle", "summary"]
-            },
-            experiences: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  company: { type: Type.STRING },
-                  position: { type: Type.STRING },
-                  startDate: { type: Type.STRING },
-                  endDate: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                },
-                required: ["id", "company", "position", "startDate", "description"]
-              }
-            },
-            education: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  school: { type: Type.STRING },
-                  degree: { type: Type.STRING },
-                  startDate: { type: Type.STRING },
-                  endDate: { type: Type.STRING },
-                },
-                required: ["id", "school", "degree", "startDate", "endDate"]
-              }
-            },
-            skills: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
-            },
-            languages: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
-            },
-            interests: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
-            }
-          },
-          required: ["personalInfo", "experiences", "education", "skills", "languages", "interests"]
-        }
-      }
-    });
-
-    const text = response.text?.trim() || "";
-    const jsonString = text.replace(/^```json\n?/, '').replace(/\n?```$/, '');
-    return JSON.parse(jsonString) as CVData;
+    const data = await callGemini<unknown>("images", { images: base64Images });
+    return data.result ? normalizeCVData(data.result) : null;
   } catch (error) {
-    console.error("Gemini Image CV Generation Error:", error);
+    console.error("Lecture des images impossible :", error);
     return null;
   }
 }
 
-export async function processChatRequest(chatHistory: { role: 'user' | 'model', text: string }[], currentData: CVData): Promise<{ text: string, updatedData?: CVData }> {
+export async function processChatRequest(
+  chatHistory: { role: "user" | "model"; text: string }[],
+  currentData: CVData,
+): Promise<{ text: string; updatedData?: CVData }> {
   try {
-    const systemInstruction = `Tu es un assistant expert en CV. Tu aides l'utilisateur à créer et affiner son CV de manière conversationnelle. 
-    L'utilisateur te parle pour modifier des sections, ajouter des détails ou changer le ton.
-    Si l'utilisateur demande un changement structurel (ex: "ajoute une expérience chez Google" ou "rend le résumé plus dynamique"), tu DOIS renvoyer le nouveau JSON complet du CV dans "updatedData".
-    
-    TON FORMAT DE RÉPONSE STRICT (JSON) :
-    {
-      "message": "Ta réponse textuelle amicale à l'utilisateur",
-      "updatedData": { ...objet CVData complet si modifié, sinon null... }
-    }
-    
-    Données actuelles du CV pour contexte : ${JSON.stringify(currentData)}`;
-
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: chatHistory.map(h => ({ role: h.role === 'model' ? 'model' : 'user', parts: [{ text: h.text }] })),
-      config: {
-        systemInstruction,
-        responseMimeType: "application/json",
-        maxOutputTokens: 2048, // Limit output to prevent truncation/hallucination
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            message: { type: Type.STRING },
-            updatedData: { 
-              type: Type.OBJECT,
-              nullable: true,
-              properties: {
-                personalInfo: { 
-                  type: Type.OBJECT, 
-                  properties: { 
-                    fullName: { type: Type.STRING }, 
-                    jobTitle: { type: Type.STRING }, 
-                    email: { type: Type.STRING }, 
-                    phone: { type: Type.STRING }, 
-                    location: { type: Type.STRING }, 
-                    website: { type: Type.STRING }, 
-                    summary: { type: Type.STRING } 
-                  } 
-                },
-                experiences: { 
-                  type: Type.ARRAY, 
-                  items: { 
-                    type: Type.OBJECT, 
-                    properties: { 
-                      id: { type: Type.STRING }, 
-                      company: { type: Type.STRING }, 
-                      position: { type: Type.STRING }, 
-                      startDate: { type: Type.STRING }, 
-                      endDate: { type: Type.STRING }, 
-                      description: { type: Type.STRING } 
-                    } 
-                  } 
-                },
-                education: { 
-                  type: Type.ARRAY, 
-                  items: { 
-                    type: Type.OBJECT, 
-                    properties: { 
-                      id: { type: Type.STRING }, 
-                      school: { type: Type.STRING }, 
-                      degree: { type: Type.STRING }, 
-                      startDate: { type: Type.STRING }, 
-                      endDate: { type: Type.STRING } 
-                    } 
-                  } 
-                },
-                skills: { type: Type.ARRAY, items: { type: Type.STRING } },
-                languages: { type: Type.ARRAY, items: { type: Type.STRING } },
-                interests: { type: Type.ARRAY, items: { type: Type.STRING } }
-              }
-            }
-          },
-          required: ["message"]
-        }
-      }
+    const data = await callGemini<{ text: string; updatedData?: unknown }>("chat", {
+      chatHistory,
+      currentData,
     });
-
-    const textOutput = response.text?.trim() || "";
-    // Clean potential markdown code blocks if the model ignored responseMimeType
-    const jsonString = textOutput.replace(/^```json\n?/, '').replace(/\n?```$/, '');
-    const result = JSON.parse(jsonString);
-    
+    const result = data.result;
     return {
-      text: result.message,
-      updatedData: result.updatedData || undefined
+      text: cleanAiText(result?.text || "", "paragraph"),
+      updatedData: result?.updatedData ? normalizeCVData(result.updatedData) : undefined,
     };
   } catch (error) {
-    console.error("Chat Error Detailed:", error);
-    return { text: "Désolé, je rencontre une difficulté technique pour traiter cette demande précise. Pouvez-vous reformuler ?" };
+    console.error("Demande IA impossible :", error);
+    return {
+      text: "Je n'ai pas réussi à traiter cette demande. Réessaie avec une phrase plus courte, ou modifie le champ directement dans le formulaire.",
+    };
   }
 }
 
-export async function generateCVSummary(jobTitle: string, keyPoints: string) {
+export async function generateCVSummary(jobTitle: string, keyPoints: string): Promise<string> {
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: `Tu es un expert en recrutement. Écris un résumé professionnel percutant (en français) pour un profil de "${jobTitle}". Points clés à inclure : ${keyPoints}. Le ton doit être professionnel et moderne. Fais-le tenir en 3-4 phrases.`,
-    });
-    return response.text?.trim() || "";
+    const data = await callGemini<unknown>("summary", { jobTitle, keyPoints });
+    return cleanAiText(data.text || "", "paragraph");
   } catch (error) {
-    console.error("Gemini Error:", error);
+    console.error("Résumé IA impossible :", error);
     return "";
   }
 }
 
-export async function generateExperienceDescription(position: string, company: string, bulletPoints: string) {
+export async function generateExperienceDescription(
+  position: string,
+  company: string,
+  bulletPoints: string,
+): Promise<string> {
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: `Tu es un expert en recrutement. Transforme ces notes en une description d'expérience professionnelle structurée (en français) pour le poste de "${position}" chez "${company}". Notes : ${bulletPoints}. Utilise des verbes d'action et mets en avant les résultats. Formate cela avec des tirets (•).`,
-    });
-    return response.text?.trim() || "";
+    const data = await callGemini<unknown>("experience", { position, company, bulletPoints });
+    return cleanAiText(data.text || "", "bullets");
   } catch (error) {
-    console.error("Gemini Error:", error);
+    console.error("Description IA impossible :", error);
     return "";
   }
 }
 
-export async function optimizeCV(data: CVData) {
-  // Can be used for a full CV optimization
+export async function optimizeCV(data: CVData): Promise<CVData> {
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: `Optimise ce CV pour le rendre plus professionnel et impactant. Renvoie uniquement le JSON optimisé suivant la même structure. Structure : ${JSON.stringify(data)}`,
-      config: {
-        responseMimeType: "application/json"
-      }
-    });
-    const text = response.text?.trim() || "";
-    return JSON.parse(text) as CVData;
+    const response = await callGemini<unknown>("optimize", { data });
+    return response.result ? normalizeCVData(response.result) : normalizeCVData(data, { preserveEmptyEntries: true });
   } catch (error) {
-    console.error("Gemini Error:", error);
-    return data;
+    console.error("Optimisation IA impossible :", error);
+    return normalizeCVData(data, { preserveEmptyEntries: true });
   }
 }

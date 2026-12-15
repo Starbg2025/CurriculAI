@@ -1,20 +1,38 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# CurriculAI
 
-# Run and deploy your AI Studio app
+CurriculAI est un petit outil pour créer un CV propre sans inventer son parcours.
 
-This contains everything you need to run your app locally.
+L'idée est simple : l'utilisateur écrit ses vraies expériences, sa formation et ses compétences. L'IA aide à formuler et à ranger le texte, mais elle ne doit pas créer de diplôme, d'employeur, de date ou de chiffre à la place de la personne.
 
-View your app in AI Studio: https://ai.studio/apps/0af9eda2-8f26-467e-b4f0-101310c81ad8
+## Ce que fait le site
 
-## Run Locally
+- Formulaire de CV avec aperçu en direct
+- Brouillon sauvegardé automatiquement dans le navigateur
+- Aide IA pour formuler un résumé et des descriptions d'expérience
+- Import d'une image de CV, avec relecture demandée avant envoi
+- Export PDF en texte léger, facile à ouvrir et à partager
+- Aucun compte obligatoire
 
-**Prerequisites:**  Node.js
+## Principes
 
+- Ne pas inventer de faits dans un CV
+- Nettoyer les réponses de l'IA avant de les mettre dans le document
+- Demander confirmation avant de remplacer un CV déjà commencé
+- Garder la clé Gemini côté serveur, dans une fonction Netlify
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Lancer le projet
+
+Prérequis : Node.js
+
+```bash
+npm install
+npm run dev
+```
+
+Pour tester les fonctions IA en local, utilise Netlify Dev avec une variable `GEMINI_API_KEY` côté serveur.
+
+## Déploiement
+
+Le site est déployé sur Netlify. La variable `GEMINI_API_KEY` doit être ajoutée dans les variables d'environnement Netlify. Elle ne doit jamais être exposée au navigateur.
+
+Projet conçu par Beni Madimba Yombo à Montréal.
