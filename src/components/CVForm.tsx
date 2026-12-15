@@ -374,9 +374,9 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
           </div>
         </div>
 
-        <div className="relative">
+        <div className="flex flex-col gap-3">
           <textarea
-            className="h-28 w-full resize-none rounded-2xl border border-stone-200 bg-white p-4 text-sm leading-relaxed text-slate-800 outline-none transition placeholder:text-stone-400 focus:border-[#7D9274] focus:ring-2 focus:ring-[#DCE6D6]"
+            className="h-36 w-full resize-none rounded-2xl border border-stone-200 bg-white p-4 text-sm leading-relaxed text-slate-800 outline-none transition placeholder:text-stone-400 focus:border-[#7D9274] focus:ring-2 focus:ring-[#DCE6D6] sm:h-28"
             placeholder="Ex. : Poste visé : caissier. Expérience : aide au comptoir dans un café, service aux clients et préparation de commandes. École : secondaire 5 en cours. Compétences : caisse, service à la clientèle, travail d'équipe."
             value={magicPrompt}
             onChange={(e) => setMagicPrompt(e.target.value)}
@@ -385,7 +385,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
             type="button"
             onClick={handleMagicGeneration}
             disabled={loading !== null || !magicPrompt.trim()}
-            className="absolute bottom-3 right-3 flex items-center gap-2 rounded-xl bg-[#3E4E50] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#2F3D3F] active:scale-95 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#3E4E50] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#2F3D3F] active:scale-95 disabled:opacity-50 sm:w-auto sm:self-end sm:py-2.5 sm:text-xs"
           >
             {loading === "magic" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             Créer le brouillon

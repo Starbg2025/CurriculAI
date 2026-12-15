@@ -55,6 +55,18 @@
   }
 }
 
+@media (max-width: 640px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  .cv-page {
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+  }
+}
+
 @media print {
   body {
     background: white;

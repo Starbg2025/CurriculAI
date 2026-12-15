@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { CheckCircle, Download, FileText, Info, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CheckCircle, Download, FileText, Info, Loader2, Minus, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import { CVForm } from "./components/CVForm";
 import { CVPreview } from "./components/CVPreview";
 import { initialCVData, type CVData } from "./types";
@@ -232,11 +232,102 @@ async function exportTextPdf(data: CVData) {
   pdf.save(`CV_${sanitizeFilename(name)}.pdf`);
 }
 
+function ResponsivePreview({ data }: { data: CVData }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [fitScale, setFitScale] = useState(0.45);
+  const [pageHeight, setPageHeight] = useState(1123);
+  const [zoom, setZoom] = useState(1);
+  const baseWidth = 794;
+  const scale = fitScale * zoom;
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const containerWidth = containerRef.current?.clientWidth || 0;
+      if (containerWidth > 0) {
+        setFitScale(Math.min(1, containerWidth / baseWidth));
+      }
+      const height = pageRef.current?.offsetHeight;
+      if (height) setPageHeight(height);
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    if (containerRef.current) observer.observe(containerRef.current);
+    if (pageRef.current) observer.observe(pageRef.current);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [data]);
+
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-stone-600">
+          {zoom === 1 ? "Page ajustée à l'écran" : "Zoome et fais défiler pour lire les détails"}
+        </p>
+        <div className="flex items-center gap-1 rounded-full border border-stone-300 bg-white p-1">
+          <button
+            type="button"
+            onClick={() => setZoom(1)}
+            className="rounded-full px-3 py-1.5 text-[11px] font-bold text-stone-600 transition hover:bg-[#F3F6EF] hover:text-slate-900"
+          >
+            Ajuster
+          </button>
+          <button
+            type="button"
+            aria-label="Réduire l'aperçu"
+            onClick={() => setZoom((value) => Math.max(1, Number((value - 0.4).toFixed(1))))}
+            disabled={zoom <= 1}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-stone-600 transition hover:bg-[#F3F6EF] disabled:opacity-40"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <span className="min-w-11 text-center text-[11px] font-bold text-stone-600">{Math.round(zoom * 100)} %</span>
+          <button
+            type="button"
+            aria-label="Agrandir l'aperçu"
+            onClick={() => setZoom((value) => Math.min(2.6, Number((value + 0.4).toFixed(1))))}
+            disabled={zoom >= 2.6}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-stone-600 transition hover:bg-[#F3F6EF] disabled:opacity-40"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <div ref={containerRef} className="max-h-[72vh] overflow-auto rounded-2xl bg-[#DDD8C9] p-2 sm:p-3">
+        <div
+          className="mx-auto"
+          style={{
+            width: baseWidth * scale,
+            height: pageHeight * scale,
+          }}
+        >
+          <div
+            ref={pageRef}
+            style={{
+              width: baseWidth,
+              transform: `scale(${scale})`,
+              transformOrigin: "top left",
+            }}
+          >
+            <CVPreview data={data} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [initialData] = useState<CVData>(loadSavedCv);
   const [cvData, setCvData] = useState<CVData>(initialData);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [mobileView, setMobileView] = useState<"form" | "preview">("form");
   const [notice, setNotice] = useState<Notice | null>(() =>
     hasCvContent(initialData)
       ? { type: "info", text: "Brouillon restauré depuis cet appareil. Tu peux continuer où tu étais rendu." }
@@ -296,7 +387,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F3EA] font-sans text-slate-800">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#F7F3EA] font-sans text-slate-800">
       <nav className="sticky top-0 z-50 flex min-h-16 items-center justify-between gap-3 border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3E4E50]">
@@ -312,10 +403,11 @@ export default function App() {
           <button
             type="button"
             onClick={handleReset}
-            className="hidden items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-600 transition hover:border-stone-300 hover:text-slate-900 sm:flex"
+            className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-600 transition hover:border-stone-300 hover:text-slate-900"
+            aria-label="Recommencer le CV"
           >
             <RotateCcw className="h-4 w-4" />
-            Recommencer
+            <span className="hidden md:inline">Recommencer</span>
           </button>
           <button
             type="button"
@@ -324,7 +416,8 @@ export default function App() {
             className="flex items-center gap-2 rounded-xl bg-[#3E4E50] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#2F3D3F] active:scale-95 disabled:opacity-50 md:px-6 md:text-sm"
           >
             {isExportingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 shrink-0" />}
-            <span>Télécharger le PDF</span>
+            <span className="hidden sm:inline">Télécharger le PDF</span>
+            <span className="sm:hidden">PDF</span>
           </button>
         </div>
       </nav>
@@ -378,25 +471,50 @@ export default function App() {
           )}
         </section>
 
+        <div className="grid grid-cols-2 gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-sm xl:hidden" role="tablist" aria-label="Choisir la vue mobile">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileView === "form"}
+            onClick={() => setMobileView("form")}
+            className={`rounded-xl px-4 py-3 text-sm font-bold transition ${
+              mobileView === "form" ? "bg-[#3E4E50] text-white" : "bg-[#F7F3EA] text-stone-600"
+            }`}
+          >
+            Formulaire
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileView === "preview"}
+            onClick={() => setMobileView("preview")}
+            className={`rounded-xl px-4 py-3 text-sm font-bold transition ${
+              mobileView === "preview" ? "bg-[#3E4E50] text-white" : "bg-[#F7F3EA] text-stone-600"
+            }`}
+          >
+            Aperçu
+          </button>
+        </div>
+
         <div className="flex flex-col gap-6 xl:flex-row">
-          <section className="w-full rounded-3xl border border-stone-200 bg-white p-6 shadow-sm md:p-8 xl:max-w-2xl xl:flex-1">
+          <section
+            className={`${mobileView === "form" ? "block" : "hidden"} w-full rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6 md:p-8 xl:block xl:max-w-2xl xl:flex-1`}
+          >
             <CVForm data={cvData} onChange={setCvData} />
           </section>
 
-          <section className="no-print w-full rounded-3xl border border-[#DDD8C9] bg-[#ECE8DC] p-4 shadow-sm md:p-6 xl:w-[640px]">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-2 px-1">
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#3E4E50]">Aperçu</h2>
-                <p className="mt-1 text-xs leading-relaxed text-stone-600">
-                  Le PDF garde les mêmes informations, dans une mise en page texte propre et légère.
-                </p>
-              </div>
+          <section
+            id="apercu"
+            className={`${mobileView === "preview" ? "block" : "hidden"} no-print w-full rounded-3xl border border-[#DDD8C9] bg-[#ECE8DC] p-3 shadow-sm sm:p-4 md:p-6 xl:block xl:w-[640px]`}
+          >
+            <div className="mb-4 px-1">
+              <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#3E4E50]">Aperçu</h2>
+              <p className="mt-1 text-xs leading-relaxed text-stone-600">
+                Sur téléphone, la page s'ajuste à l'écran. Utilise le zoom pour lire les détails.
+                Le PDF garde les mêmes informations, dans une mise en page texte propre et légère.
+              </p>
             </div>
-            <div className="flex items-start justify-center overflow-hidden">
-              <div className="origin-top scale-[0.58] transition-all sm:scale-[0.78] xl:scale-[0.72]">
-                <CVPreview data={cvData} />
-              </div>
-            </div>
+            <ResponsivePreview data={cvData} />
           </section>
         </div>
       </main>
