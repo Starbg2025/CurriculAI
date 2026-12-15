@@ -34,13 +34,13 @@
 
 @layer base {
   body {
-    @apply bg-[#F7F3EA] text-slate-800 antialiased;
+    @apply bg-[#F7F8FC] text-[#202334] antialiased;
     text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background: #DCE6D6;
-    color: #24312B;
+    background: #E7E1FF;
+    color: #202334;
   }
 
   button,
@@ -50,8 +50,36 @@
   }
 
   :focus-visible {
-    outline: 2px solid #7D9274;
+    outline: 2px solid #7655E9;
     outline-offset: 2px;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

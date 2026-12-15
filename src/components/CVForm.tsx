@@ -31,10 +31,10 @@ type Notice = {
 };
 
 const inputClass =
-  "w-full px-4 py-3 bg-[#F7F4EC] border border-stone-200 rounded-xl text-sm text-slate-800 placeholder:text-stone-400 outline-none transition focus:border-[#7D9274] focus:ring-2 focus:ring-[#DCE6D6]";
+  "w-full px-4 py-3 bg-[#F7F8FC] border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#7655E9] focus:ring-2 focus:ring-[#E7E1FF]";
 const smallInputClass =
-  "w-full px-4 py-2.5 bg-[#F7F4EC] border border-stone-200 rounded-xl text-sm text-slate-800 placeholder:text-stone-400 outline-none transition focus:border-[#7D9274] focus:ring-2 focus:ring-[#DCE6D6]";
-const labelClass = "text-[11px] font-bold uppercase tracking-[0.12em] text-stone-500";
+  "w-full px-4 py-2.5 bg-[#F7F8FC] border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#7655E9] focus:ring-2 focus:ring-[#E7E1FF]";
+const labelClass = "text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500";
 
 function parseTagText(raw: string): string[] {
   return raw
@@ -321,10 +321,10 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
         <div
           className={`flex gap-3 rounded-2xl border p-4 text-sm leading-relaxed ${
             notice.type === "success"
-              ? "border-[#C9D8C0] bg-[#F0F6EA] text-[#35502E]"
+              ? "border-[#BFEAD9] bg-[#EAFBF3] text-[#176B52]"
               : notice.type === "error"
                 ? "border-red-200 bg-red-50 text-red-800"
-                : "border-[#E7DCC3] bg-[#FBF6E9] text-[#66552A]"
+                : "border-[#E7E1FF] bg-[#F4F2FF] text-[#4B3A8F]"
           }`}
           role="status"
         >
@@ -339,14 +339,14 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
         </div>
       )}
 
-      <section className="rounded-3xl border border-[#D8DFD2] bg-[#F3F6EF] p-6 shadow-sm">
+      <section id="notes-ia" className="rounded-[28px] border border-[#E4E7F5] bg-white p-6 shadow-[0_18px_45px_rgba(32,35,52,0.07)]">
         <div className="mb-4 flex flex-wrap items-start gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3E4E50]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#202334]">
             <Sparkles className="h-5 w-5 text-white" />
           </div>
           <div className="min-w-[220px] flex-1">
             <h2 className="text-lg font-bold leading-tight text-slate-900">Partir de tes notes</h2>
-            <p className="mt-1 text-sm leading-relaxed text-stone-600">
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">
               Colle tes vraies informations. L'IA les range dans le CV, mais elle ne doit pas inventer
               d'employeur, de diplôme ou de chiffre.
             </p>
@@ -354,6 +354,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
           <div>
             <input
               type="file"
+              id="cv-image-input"
               ref={fileInputRef}
               className="hidden"
               accept="image/*"
@@ -365,7 +366,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={loading !== null}
-              className="flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-[#7D9274] hover:bg-[#F7FAF3] disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-[#7655E9] hover:bg-[#F4F2FF] disabled:opacity-50"
               title="Importer une ou plusieurs images de CV"
             >
               {loading === "image" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
@@ -376,7 +377,8 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
 
         <div className="flex flex-col gap-3">
           <textarea
-            className="h-36 w-full resize-none rounded-2xl border border-stone-200 bg-white p-4 text-sm leading-relaxed text-slate-800 outline-none transition placeholder:text-stone-400 focus:border-[#7D9274] focus:ring-2 focus:ring-[#DCE6D6] sm:h-28"
+            id="magic-prompt"
+            className="h-36 w-full resize-none rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#7655E9] focus:ring-2 focus:ring-[#E7E1FF] sm:h-28"
             placeholder="Ex. : Poste visé : caissier. Expérience : aide au comptoir dans un café, service aux clients et préparation de commandes. École : secondaire 5 en cours. Compétences : caisse, service à la clientèle, travail d'équipe."
             value={magicPrompt}
             onChange={(e) => setMagicPrompt(e.target.value)}
@@ -385,7 +387,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
             type="button"
             onClick={handleMagicGeneration}
             disabled={loading !== null || !magicPrompt.trim()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#3E4E50] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#2F3D3F] active:scale-95 disabled:opacity-50 sm:w-auto sm:self-end sm:py-2.5 sm:text-xs"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7655E9] to-[#4389E8] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_28px_rgba(118,85,233,0.28)] transition hover:brightness-110 active:scale-95 disabled:opacity-50 sm:w-auto sm:self-end sm:py-2.5 sm:text-xs"
           >
             {loading === "magic" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             Créer le brouillon
@@ -411,7 +413,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
               key={item.label}
               type="button"
               onClick={() => setMagicPrompt(item.text)}
-              className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-stone-600 transition hover:border-[#7D9274] hover:text-slate-900"
+              className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#7655E9] hover:text-slate-900"
             >
               Modèle : {item.label}
             </button>
@@ -421,10 +423,10 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
 
       <section>
         <h2 className="mb-2 flex items-center gap-2 text-xl font-bold text-slate-900">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#7D9274] text-sm font-bold text-white shadow-sm">1</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#7655E9] text-sm font-bold text-white shadow-sm">1</span>
           Tes coordonnées
         </h2>
-        <p className="mb-6 text-sm text-stone-500">Mets seulement les coordonnées que tu veux voir sur le CV envoyé.</p>
+        <p className="mb-6 text-sm text-slate-500">Mets seulement les coordonnées que tu veux voir sur le CV envoyé.</p>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -496,7 +498,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
               type="button"
               onClick={handleGenerateSummary}
               disabled={loading !== null}
-              className="flex items-center gap-1.5 rounded-full bg-[#7D9274] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[#6B8063] disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#7655E9] to-[#E65ABF] px-4 py-1.5 text-xs font-bold text-white shadow-[0_10px_24px_rgba(230,90,191,0.24)] transition hover:brightness-110 disabled:opacity-50"
             >
               {loading === "summary" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
               Formuler avec l'IA
@@ -508,7 +510,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
             value={data.personalInfo.summary}
             onChange={(e) => updatePersonalInfo("summary", e.target.value)}
           />
-          <p className="text-xs leading-relaxed text-stone-500">
+          <p className="text-xs leading-relaxed text-slate-500">
             L'IA part de ce que tu écris ici et dans tes expériences. Si tu ne donnes pas de fait, elle ne doit pas l'inventer.
           </p>
         </div>
@@ -523,23 +525,23 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
           <button
             type="button"
             onClick={addExperience}
-            className="flex items-center gap-1 rounded-xl bg-[#3E4E50] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#2F3D3F]"
+            className="flex items-center gap-1 rounded-xl bg-[#202334] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#7655E9]"
           >
             <Plus className="h-4 w-4" /> Ajouter
           </button>
         </div>
-        <p className="mb-6 text-sm text-stone-500">
+        <p className="mb-6 text-sm text-slate-500">
           Emploi, stage, bénévolat ou projet sérieux : mets ce que tu as vraiment fait. Les chiffres seulement si tu les connais.
         </p>
 
         <div className="space-y-6">
           {data.experiences.map((exp) => (
-            <div key={exp.id} className="relative rounded-2xl border border-stone-200 bg-[#FDFBF6] p-5 shadow-sm">
+            <div key={exp.id} className="relative rounded-2xl border border-slate-200 bg-[#FDFBF6] p-5 shadow-sm">
               <button
                 type="button"
                 aria-label="Supprimer cette expérience"
                 onClick={() => removeExperience(exp.id)}
-                className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-white text-red-400 shadow-md transition hover:bg-red-50"
+                className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-red-400 shadow-md transition hover:bg-red-50"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -594,7 +596,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
                     type="button"
                     onClick={() => handleGenerateExperience(exp)}
                     disabled={loading !== null}
-                    className="flex items-center gap-1.5 rounded-lg bg-[#EDF3E8] px-3 py-1.5 text-xs font-bold text-[#52684B] transition hover:bg-[#DFEBD6] disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-lg bg-[#EEF4FF] px-3 py-1.5 text-xs font-bold text-[#315F9E] transition hover:bg-[#DCEBFF] disabled:opacity-50"
                   >
                     {loading === exp.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
                     Mettre en phrases propres
@@ -611,8 +613,8 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
           ))}
 
           {data.experiences.length === 0 && (
-            <div className="rounded-2xl border-2 border-dashed border-stone-200 py-10 text-center">
-              <p className="text-sm text-stone-500">Aucune expérience pour le moment. Ajoute un emploi, un bénévolat ou un projet que tu peux expliquer en entrevue.</p>
+            <div className="rounded-2xl border-2 border-dashed border-slate-200 py-10 text-center">
+              <p className="text-sm text-slate-500">Aucune expérience pour le moment. Ajoute un emploi, un bénévolat ou un projet que tu peux expliquer en entrevue.</p>
             </div>
           )}
         </div>
@@ -621,27 +623,27 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
       <section>
         <div className="mb-2 flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#C2A87E] text-sm font-bold text-white shadow-sm">3</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#50B99A] text-sm font-bold text-white shadow-sm">3</span>
             Formation
           </h2>
           <button
             type="button"
             onClick={addEducation}
-            className="flex items-center gap-1 rounded-xl bg-[#3E4E50] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#2F3D3F]"
+            className="flex items-center gap-1 rounded-xl bg-[#202334] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#7655E9]"
           >
             <Plus className="h-4 w-4" /> Ajouter
           </button>
         </div>
-        <p className="mb-6 text-sm text-stone-500">École, diplôme en cours ou formation terminée. Si c'est en cours, écris-le clairement.</p>
+        <p className="mb-6 text-sm text-slate-500">École, diplôme en cours ou formation terminée. Si c'est en cours, écris-le clairement.</p>
 
         <div className="space-y-4">
           {data.education.map((edu) => (
-            <div key={edu.id} className="relative grid grid-cols-1 gap-4 rounded-2xl border border-stone-200 bg-[#FDFBF6] p-5 shadow-sm sm:grid-cols-2">
+            <div key={edu.id} className="relative grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-[#FDFBF6] p-5 shadow-sm sm:grid-cols-2">
               <button
                 type="button"
                 aria-label="Supprimer cette formation"
                 onClick={() => removeEducation(edu.id)}
-                className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-white text-red-500 shadow-md transition hover:bg-red-50"
+                className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-red-500 shadow-md transition hover:bg-red-50"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -689,8 +691,8 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
           ))}
 
           {data.education.length === 0 && (
-            <div className="rounded-2xl border-2 border-dashed border-stone-200 py-8 text-center">
-              <p className="text-sm text-stone-500">Aucune formation ajoutée.</p>
+            <div className="rounded-2xl border-2 border-dashed border-slate-200 py-8 text-center">
+              <p className="text-sm text-slate-500">Aucune formation ajoutée.</p>
             </div>
           )}
         </div>
@@ -698,10 +700,10 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
 
       <section>
         <h2 className="mb-2 flex items-center gap-2 text-xl font-bold text-slate-900">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3E4E50] text-sm font-bold text-white shadow-sm">4</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#202334] text-sm font-bold text-white shadow-sm">4</span>
           Compétences, langues et intérêts
         </h2>
-        <p className="mb-6 text-sm text-stone-500">Sépare chaque élément par une virgule. Les espaces dans « service à la clientèle » restent normaux.</p>
+        <p className="mb-6 text-sm text-slate-500">Sépare chaque élément par une virgule. Les espaces dans « service à la clientèle » restent normaux.</p>
 
         <div className="space-y-6">
           <div className="space-y-2">
