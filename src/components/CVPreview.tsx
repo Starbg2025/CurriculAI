@@ -104,7 +104,7 @@ export const CVPreview = forwardRef<HTMLDivElement, CVPreviewProps>(({ data, tem
     return (
       <div ref={ref} className="cv-page flex flex-col overflow-hidden bg-white font-sans text-[#202334] shadow-2xl">
         <header className="px-14 pb-8 pt-14">
-          <div className="mb-6 h-1.5 w-24 rounded-full" style={{ background: template.gradient }} />
+          <div className="mb-6 h-1.5 w-24 rounded-full" style={{ backgroundColor: template.primary }} />
           <h1 className="font-serif text-5xl font-semibold leading-tight tracking-tight text-[#202334]">
             {personalInfo.fullName.trim() || "Ton nom"}
           </h1>
@@ -191,7 +191,7 @@ export const CVPreview = forwardRef<HTMLDivElement, CVPreviewProps>(({ data, tem
             </section>
           </div>
         </main>
-        <div className="h-2 w-full" style={{ background: template.gradient }} />
+        <div className="h-2 w-full" style={{ backgroundColor: template.primary }} />
       </div>
     );
   }
@@ -202,7 +202,7 @@ export const CVPreview = forwardRef<HTMLDivElement, CVPreviewProps>(({ data, tem
 
   return (
     <div ref={ref} className="cv-page flex flex-col overflow-hidden bg-white font-sans text-[#202334] shadow-2xl">
-      <header className="relative w-full overflow-hidden p-12" style={{ background: template.gradient }}>
+      <header className="relative w-full overflow-hidden p-12" style={{ backgroundColor: template.primary }}>
         <div className="absolute -mr-20 -mt-20 right-0 top-0 h-64 w-64 rounded-full bg-white/15" />
         <div className="absolute -bottom-24 right-32 h-48 w-48 rounded-full bg-white/10" />
         <div className="relative z-10">
@@ -341,7 +341,7 @@ export const CVPreview = forwardRef<HTMLDivElement, CVPreviewProps>(({ data, tem
         </main>
       </div>
 
-      <div className="h-2 w-full" style={{ background: template.gradient }} />
+      <div className="h-2 w-full" style={{ backgroundColor: template.primary }} />
     </div>
   );
 });

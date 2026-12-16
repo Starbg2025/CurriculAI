@@ -7,7 +7,7 @@
  */
 
 import type { CVData } from "../types";
-import { cleanAiText, normalizeCVData } from "./textCleanup";
+import { cleanAiText, improveExperienceText, improveSummaryText, normalizeCVData } from "./textCleanup";
 
 interface GeminiResponse<T> {
   result?: T;
@@ -74,10 +74,15 @@ export async function processChatRequest(
 export async function generateCVSummary(jobTitle: string, keyPoints: string): Promise<string> {
   try {
     const data = await callGemini<unknown>("summary", { jobTitle, keyPoints });
-    return cleanAiText(data.text || "", "paragraph");
+    const cleaned = cleanAiText(data.text || "", "paragraph");
+    const original = cleanAiText(keyPoints, "paragraph");
+    if (!cleaned || cleaned.toLocaleLowerCase("fr-CA") === original.toLocaleLowerCase("fr-CA")) {
+      return improveSummaryText(jobTitle, keyPoints);
+    }
+    return cleaned;
   } catch (error) {
     console.error("Résumé IA impossible :", error);
-    return "";
+    return improveSummaryText(jobTitle, keyPoints);
   }
 }
 
@@ -88,10 +93,11 @@ export async function generateExperienceDescription(
 ): Promise<string> {
   try {
     const data = await callGemini<unknown>("experience", { position, company, bulletPoints });
-    return cleanAiText(data.text || "", "bullets");
+    const cleaned = cleanAiText(data.text || "", "bullets");
+    return cleaned ? improveExperienceText(cleaned) : improveExperienceText(bulletPoints);
   } catch (error) {
     console.error("Description IA impossible :", error);
-    return "";
+    return improveExperienceText(bulletPoints);
   }
 }
 

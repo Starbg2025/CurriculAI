@@ -97,6 +97,48 @@ function normalizeWhitespace(text: string): string {
     .trim();
 }
 
+function capitalizeSentence(text: string): string {
+  const clean = text.trim().replace(/\.$/, "");
+  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "";
+}
+
+export function splitTaskText(text: string): string[] {
+  return stripMarkdownLite(text || "")
+    .split(/\s*[,;]\s*|\s+et\s+/i)
+    .map((part) => part.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim().replace(/\.$/, ""))
+    .filter(Boolean);
+}
+
+export function improveExperienceText(text: string): string {
+  const cleaned = cleanAiText(text, "bullets");
+  const bullets = cleaned
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*•\s*/, "").trim())
+    .filter(Boolean);
+
+  if (bullets.length === 1) {
+    const split = splitTaskText(bullets[0]);
+    if (split.length >= 3) {
+      return split.map((task) => `• ${capitalizeSentence(task)}`).join("\n");
+    }
+  }
+
+  return bullets.map((bullet) => `• ${capitalizeSentence(bullet)}`).join("\n");
+}
+
+export function improveSummaryText(jobTitle: string, text: string): string {
+  const clean = cleanAiText(text, "paragraph");
+  if (!clean) return "";
+  const title = capitalizeSentence(jobTitle || "");
+  if (title && /^expérience\b/i.test(clean)) {
+    return `${title} avec ${clean.charAt(0).toLowerCase()}${clean.slice(1)}`;
+  }
+  if (title && !clean.toLocaleLowerCase("fr-CA").includes(title.toLocaleLowerCase("fr-CA"))) {
+    return `${title}. ${capitalizeSentence(clean)}${/[.!?]$/.test(clean) ? "" : "."}`;
+  }
+  return `${capitalizeSentence(clean)}${/[.!?]$/.test(clean) ? "" : "."}`;
+}
+
 export function cleanAiText(text: string, mode: "paragraph" | "bullets" = "paragraph"): string {
   const cleaned = normalizeWhitespace(removePreamble(removeMetaSections(stripMarkdownLite(text || ""))));
 
@@ -108,12 +150,17 @@ export function cleanAiText(text: string, mode: "paragraph" | "bullets" = "parag
     ? cleaned.split("•")
     : cleaned.split(/\r?\n/);
 
-  const bullets = rawParts
+  let bullets = rawParts
     .map((part) => part.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
     .filter(Boolean)
     .filter((part) => !PREAMBLE_PATTERNS.some((pattern) => pattern.test(part)));
 
-  return bullets.map((bullet) => `• ${bullet}`).join("\n");
+  if (bullets.length === 1) {
+    const split = splitTaskText(bullets[0]);
+    if (split.length >= 3) bullets = split;
+  }
+
+  return bullets.map((bullet) => `• ${capitalizeSentence(bullet)}`).join("\n");
 }
 
 function cleanShortText(value: unknown): string {

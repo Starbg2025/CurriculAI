@@ -296,40 +296,115 @@ async function exportTextPdf(data: CVData, template: CvTemplate) {
   pdf.save(`CV_${sanitizeFilename(name)}.pdf`);
 }
 
+const sampleCvData: CVData = {
+  personalInfo: {
+    fullName: "Nadia Roy",
+    jobTitle: "Aide au comptoir",
+    email: "nadia.roy@exemple.ca",
+    phone: "514-555-0148",
+    location: "Montréal, QC",
+    website: "",
+    summary:
+      "Aide au comptoir avec expérience en service aux clients et en caisse. À l'aise pour préparer des commandes, répondre aux questions et garder le comptoir propre pendant les heures achalandées.",
+  },
+  experiences: [
+    {
+      id: "sample-exp-1",
+      position: "Aide au comptoir",
+      company: "Café Saint-Henri",
+      startDate: "juin 2024",
+      endDate: "août 2025",
+      description:
+        "• Accueillir les clients et prendre les commandes\n• Encaisser les paiements et remettre la monnaie\n• Préparer les boissons et les collations\n• Nettoyer les tables et le comptoir",
+    },
+    {
+      id: "sample-exp-2",
+      position: "Bénévole — accueil",
+      company: "Bibliothèque du quartier",
+      startDate: "sept. 2023",
+      endDate: "mai 2024",
+      description: "• Orienter les visiteurs\n• Ranger les livres retournés",
+    },
+  ],
+  education: [
+    {
+      id: "sample-edu-1",
+      school: "École secondaire de Montréal",
+      degree: "Secondaire 5 en cours",
+      startDate: "2021",
+      endDate: "2026",
+    },
+  ],
+  skills: ["Service à la clientèle", "Caisse", "Préparation de commandes", "Ponctualité"],
+  languages: ["Français", "Anglais fonctionnel"],
+  interests: ["Lecture", "Soccer"],
+};
+
 function TemplateMini({ template }: { template: CvTemplate }) {
   const dark = template.layout === "dark";
   const minimal = template.layout === "minimal";
+  const sideText = dark ? "#EDEBFF" : "#475569";
   return (
-    <div className="h-44 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-inner">
-      <div
-        className="flex h-14 flex-col justify-center px-4"
-        style={{ background: minimal ? "#FFFFFF" : template.gradient }}
-      >
-        {minimal && <div className="mb-2 h-1 w-12 rounded-full" style={{ background: template.gradient }} />}
-        <div className={`h-2.5 w-24 rounded-full ${minimal ? "bg-[#202334]" : "bg-white/95"}`} />
-        <div className={`mt-2 h-1.5 w-16 rounded-full ${minimal ? "bg-slate-300" : "bg-white/60"}`} />
+    <div className="overflow-hidden rounded-md border border-[#DDD3C4] bg-white text-left">
+      <div className="px-4 py-3" style={{ backgroundColor: minimal ? "#FFFFFF" : template.primary }}>
+        {minimal && <div className="mb-2 h-1 w-10" style={{ backgroundColor: template.primary }} />}
+        <p className={`font-serif text-base font-semibold leading-tight ${minimal ? "text-[#1F1B16]" : "text-white"}`}>
+          Nadia Roy
+        </p>
+        <p className={`mt-0.5 text-[10px] font-bold uppercase tracking-[0.14em] ${minimal ? "" : "text-white/85"}`} style={minimal ? { color: template.primary } : undefined}>
+          Aide au comptoir
+        </p>
       </div>
-      <div className="flex h-[calc(100%-3.5rem)]">
-        <div className="w-[34%] space-y-2 p-3" style={{ backgroundColor: template.sidebar }}>
-          <div className="h-1.5 w-10 rounded-full" style={{ backgroundColor: template.accent }} />
-          <div className={`h-1.5 w-full rounded-full ${dark ? "bg-white/25" : "bg-slate-300"}`} />
-          <div className={`h-1.5 w-4/5 rounded-full ${dark ? "bg-white/20" : "bg-slate-200"}`} />
-          <div className="flex flex-wrap gap-1 pt-1">
-            <span className="h-3 w-8 rounded-full" style={{ backgroundColor: template.soft }} />
-            <span className="h-3 w-10 rounded-full" style={{ backgroundColor: template.soft }} />
-            <span className="h-3 w-7 rounded-full" style={{ backgroundColor: template.soft }} />
-          </div>
+      <div className="flex">
+        <div className="w-[36%] space-y-2.5 p-3" style={{ backgroundColor: template.sidebar }}>
+          <p className="text-[9px] font-bold uppercase tracking-[0.12em]" style={{ color: template.accent }}>Contact</p>
+          <p className="break-all text-[9px] leading-snug" style={{ color: sideText }}>nadia.roy@exemple.ca<br />514-555-0148<br />Montréal, QC</p>
+          <p className="pt-1 text-[9px] font-bold uppercase tracking-[0.12em]" style={{ color: template.accent }}>Compétences</p>
+          <p className="text-[9px] leading-snug" style={{ color: sideText }}>Service à la clientèle<br />Caisse<br />Ponctualité</p>
         </div>
-        <div className="flex-1 space-y-2 p-3">
-          <div className="h-1.5 w-14 rounded-full" style={{ backgroundColor: template.primary }} />
-          <div className="h-1.5 w-full rounded-full bg-slate-200" />
-          <div className="h-1.5 w-11/12 rounded-full bg-slate-200" />
-          <div className="h-1.5 w-3/4 rounded-full bg-slate-200" />
-          <div className="pt-2">
-            <div className="h-2 w-20 rounded-full bg-slate-700" />
-            <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200" />
-            <div className="mt-1.5 h-1.5 w-5/6 rounded-full bg-slate-200" />
-          </div>
+        <div className="min-w-0 flex-1 space-y-2 p-3">
+          <p className="text-[10px] leading-snug text-slate-600">
+            Aide au comptoir avec expérience en service aux clients et en caisse.
+          </p>
+          <p className="text-[10px] font-bold text-[#1F1B16]">Aide au comptoir — Café Saint-Henri</p>
+          <ul className="space-y-0.5 text-[9px] leading-snug text-slate-600">
+            <li>• Accueillir les clients et prendre les commandes</li>
+            <li>• Encaisser les paiements</li>
+            <li>• Préparer les boissons et les collations</li>
+          </ul>
+          <p className="text-[9px] font-bold" style={{ color: template.accent }}>Secondaire 5 en cours</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FitCvPreview({ data, template }: { data: CVData; template: CvTemplate }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.5);
+  const baseWidth = 794;
+  const baseHeight = 1123;
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const width = containerRef.current?.clientWidth || 0;
+      if (width > 0) setScale(Math.min(1, width / baseWidth));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    if (containerRef.current) observer.observe(containerRef.current);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  return (
+    <div ref={containerRef} className="overflow-hidden rounded-md border border-[#DDD3C4] bg-white">
+      <div style={{ width: baseWidth * scale, height: baseHeight * scale }} className="mx-auto">
+        <div style={{ width: baseWidth, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+          <CVPreview data={data} template={template} />
         </div>
       </div>
     </div>
@@ -373,7 +448,7 @@ function ResponsivePreview({ data, template }: { data: CVData; template: CvTempl
           <button
             type="button"
             onClick={() => setZoom(1)}
-            className="rounded-full px-3 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-[#F4F2FF] hover:text-[#202334]"
+            className="rounded-full px-3 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-[#EAF0EC] hover:text-[#1F1B16]"
           >
             Ajuster
           </button>
@@ -382,7 +457,7 @@ function ResponsivePreview({ data, template }: { data: CVData; template: CvTempl
             aria-label="Réduire l'aperçu"
             onClick={() => setZoom((value) => Math.max(1, Number((value - 0.4).toFixed(1))))}
             disabled={zoom <= 1}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition hover:bg-[#F4F2FF] disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition hover:bg-[#EAF0EC] disabled:opacity-40"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -392,14 +467,14 @@ function ResponsivePreview({ data, template }: { data: CVData; template: CvTempl
             aria-label="Agrandir l'aperçu"
             onClick={() => setZoom((value) => Math.min(2.6, Number((value + 0.4).toFixed(1))))}
             disabled={zoom >= 2.6}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition hover:bg-[#F4F2FF] disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition hover:bg-[#EAF0EC] disabled:opacity-40"
           >
             <Plus className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      <div ref={containerRef} className="max-h-[72vh] overflow-auto rounded-[24px] bg-[#EEF0F7] p-2 sm:p-3">
+      <div ref={containerRef} className="max-h-[72vh] overflow-auto rounded-md bg-[#EEF0F7] p-2 sm:p-3">
         <div className="mx-auto" style={{ width: baseWidth * scale, height: pageHeight * scale }}>
           <div ref={pageRef} style={{ width: baseWidth, transform: `scale(${scale})`, transformOrigin: "top left" }}>
             <CVPreview data={data} template={template} />
@@ -574,8 +649,8 @@ export default function App() {
       title: "Créer un CV",
       description: "Commence proprement, section par section, avec aperçu en direct.",
       icon: FilePlus2,
-      color: "#7655E9",
-      soft: "#F1ECFF",
+      color: "#1F5C4A",
+      soft: "#EAF0EC",
       keywords: "creer nouveau cv formulaire commencer",
       onClick: () => openEditor("form"),
     },
@@ -583,7 +658,7 @@ export default function App() {
       title: "Partir de tes notes",
       description: "Colle tes faits réels. L'IA les range sans inventer ton parcours.",
       icon: Wand2,
-      color: "#4389E8",
+      color: "#1F5C4A",
       soft: "#EEF4FF",
       keywords: "ia notes prompt generer brouillon",
       onClick: openNotes,
@@ -592,7 +667,7 @@ export default function App() {
       title: "Importer un CV",
       description: "Lis une image de ton ancien CV, puis corrige les détails à la main.",
       icon: Upload,
-      color: "#E65ABF",
+      color: "#1F5C4A",
       soft: "#FFF0FA",
       keywords: "importer image scan photo ancien cv",
       onClick: openImport,
@@ -616,39 +691,39 @@ export default function App() {
 
   const navButtonClass = (active: boolean) =>
     `rounded-full px-4 py-2 text-sm font-semibold transition ${
-      active ? "bg-[#F1ECFF] text-[#5B3FD4]" : "text-slate-600 hover:bg-[#F7F8FC] hover:text-[#202334]"
+      active ? "bg-[#EAF0EC] text-[#174A3B]" : "text-slate-600 hover:bg-[#FAF7F2] hover:text-[#1F1B16]"
     }`;
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#F7F8FC] font-sans text-[#202334]">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#FAF7F2] font-sans text-[#1F1B16]">
       <nav className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-6">
           <button type="button" onClick={() => setView("home")} className="flex min-w-0 items-center gap-3 text-left">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7655E9] via-[#4389E8] to-[#E65ABF] shadow-[0_12px_28px_rgba(118,85,233,0.28)]">
-              <Sparkles className="h-5 w-5 text-white" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#1F1B16] font-serif text-xl font-semibold text-[#FAF7F2]">
+              C
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-lg font-extrabold leading-none tracking-tight">CurriculAI</span>
-              <span className="mt-1 hidden text-xs font-medium text-slate-500 sm:block">Un CV honnête, prêt à envoyer</span>
+              <span className="block truncate font-serif text-xl font-semibold leading-none tracking-tight">CurriculAI</span>
+              <span className="mt-1 hidden text-xs font-medium text-[#6B6257] sm:block">Un CV honnête, prêt à envoyer</span>
             </span>
           </button>
 
-          <div className="hidden items-center gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-sm lg:flex">
+          <div className="hidden items-center gap-1 lg:flex">
             <button type="button" onClick={() => setView("home")} className={navButtonClass(view === "home")}>Accueil</button>
             <button type="button" onClick={() => scrollToId("modeles")} className={navButtonClass(false)}>Modèles</button>
             <button type="button" onClick={() => openEditor("form")} className={navButtonClass(view === "editor")}>Mon CV</button>
-            <button type="button" onClick={() => scrollToId("conseils")} className={navButtonClass(false)}>Conseils</button>
+            <button type="button" onClick={() => scrollToId("pourquoi")} className={navButtonClass(false)}>Pourquoi</button>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full bg-[#E9F8F2] px-3 py-1.5 text-xs font-bold text-[#176B52] md:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-md border border-[#DDD3C4] bg-white px-3 py-1.5 text-xs font-bold text-[#1F5C4A] md:inline-flex">
               <ShieldCheck className="h-4 w-4" />
               {savedAt ? `Enregistré ${savedAt}` : "Brouillon local"}
             </span>
             <button
               type="button"
               onClick={() => openEditor("form")}
-              className="rounded-full bg-gradient-to-r from-[#7655E9] to-[#4389E8] px-4 py-2.5 text-sm font-bold text-white shadow-[0_12px_28px_rgba(118,85,233,0.26)] transition hover:brightness-110 active:scale-95"
+              className="rounded-md bg-[#1F5C4A] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#174A3B]"
             >
               {hasDraft ? "Continuer" : "Créer"}
             </button>
@@ -659,12 +734,12 @@ export default function App() {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-5 md:px-6 lg:pb-10">
         {notice && (
           <div
-            className={`mb-5 flex animate-fade-up gap-3 rounded-[24px] border p-4 text-sm leading-relaxed shadow-sm ${
+            className={`mb-5 flex animate-fade-up gap-3 rounded-md border p-4 text-sm leading-relaxed ${
               notice.type === "success"
                 ? "border-[#BFEAD9] bg-[#EAFBF3] text-[#176B52]"
                 : notice.type === "error"
                   ? "border-red-200 bg-red-50 text-red-800"
-                  : "border-[#E7E1FF] bg-[#F4F2FF] text-[#4B3A8F]"
+                  : "border-[#DCE8E1] bg-[#EAF0EC] text-[#174A3B]"
             }`}
             role="status"
           >
@@ -677,74 +752,110 @@ export default function App() {
         )}
 
         {view === "home" ? (
-          <div className="space-y-6">
-            <section className="animate-fade-up overflow-hidden rounded-[32px] border border-slate-200/80 bg-white px-5 py-9 text-center shadow-[0_24px_60px_rgba(32,35,52,0.08)] md:px-10 md:py-12">
-              <div className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full bg-[#F1ECFF] px-3 py-1.5 text-xs font-bold text-[#5B3FD4]">
-                <Sparkles className="h-4 w-4" />
-                Sans compte · Brouillon sur ton appareil
-              </div>
-              <h1 className="mx-auto max-w-3xl text-3xl font-extrabold leading-tight tracking-tight md:text-5xl">
-                Bienvenue sur <span className="bg-gradient-to-r from-[#7655E9] via-[#4389E8] to-[#E65ABF] bg-clip-text text-transparent">CurriculAI</span>
-              </h1>
-              <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 md:text-base">
-                Crée un CV clair qui met tes vraies compétences en valeur. L'IA aide à formuler,
-                mais elle ne fabrique pas ton parcours.
-              </p>
-
-              <form onSubmit={handleSearchSubmit} className="mx-auto mt-7 flex max-w-2xl items-center gap-2 rounded-full border border-slate-200 bg-[#F7F8FC] p-2 shadow-inner">
-                <Search className="ml-2 h-5 w-5 shrink-0 text-slate-400" />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-[#202334] outline-none placeholder:text-slate-400"
-                  placeholder="Rechercher un modèle..."
-                  aria-label="Rechercher un modèle de CV"
-                />
-                {query && (
-                  <button type="button" aria-label="Effacer la recherche" onClick={() => setQuery("")} className="rounded-full p-2 text-slate-400 transition hover:bg-white hover:text-slate-700">
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-                <button type="submit" className="shrink-0 rounded-full bg-gradient-to-r from-[#7655E9] to-[#4389E8] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-110">
-                  Chercher
-                </button>
-              </form>
-
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {["ATS", "Violet", "Tech", "Étudiant", "Service client"].map((chip) => (
+          <div>
+            <section className="grid grid-cols-1 items-start gap-10 border-b border-[#DDD3C4] pb-12 pt-4 lg:grid-cols-12 lg:gap-8">
+              <div className="min-w-0 lg:col-span-6">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1F5C4A]">CV honnête — Montréal</p>
+                <h1 className="mt-4 font-serif text-4xl font-semibold leading-[1.05] tracking-tight text-[#1F1B16] md:text-6xl">
+                  Ton CV doit sonner{" "}
+                  <span className="hand-underline">
+                    comme toi
+                    <svg viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true">
+                      <path d="M3 9 C 55 3, 110 12, 165 6 C 185 4, 205 6, 217 5" fill="none" stroke="#1F5C4A" strokeWidth="4" strokeLinecap="round" />
+                    </svg>
+                  </span>
+                  , pas comme un modèle.
+                </h1>
+                <p className="mt-5 max-w-xl text-base leading-relaxed text-[#6B6257] md:text-lg">
+                  Écris ce que tu as vraiment fait. CurriculAI t'aide à le dire clairement, sans ajouter un diplôme,
+                  un employeur ou un chiffre que tu n'as pas.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
                   <button
-                    key={chip}
                     type="button"
-                    onClick={() => setQuery(chip)}
-                    className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-[#7655E9] hover:text-[#5B3FD4]"
+                    onClick={() => openEditor("form")}
+                    className="rounded-md bg-[#1F5C4A] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#174A3B]"
                   >
-                    {chip}
+                    {hasDraft ? "Continuer mon CV" : "Commencer mon CV"}
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={openNotes}
+                    className="rounded-md border border-[#1F1B16] bg-transparent px-5 py-3 text-sm font-bold text-[#1F1B16] transition hover:bg-white"
+                  >
+                    Partir de mes notes
+                  </button>
+                </div>
+                <p className="mt-4 text-sm text-[#6B6257]">Sans compte. Ton brouillon reste sur ton appareil.</p>
+
+                <form onSubmit={handleSearchSubmit} className="mt-8 max-w-xl">
+                  <label htmlFor="template-search" className="text-sm font-bold text-[#1F1B16]">
+                    Tu cherches un style en particulier ?
+                  </label>
+                  <div className="mt-2 flex items-center gap-2 rounded-md border border-[#DDD3C4] bg-white p-1.5">
+                    <Search className="ml-2 h-5 w-5 shrink-0 text-[#6B6257]" />
+                    <input
+                      id="template-search"
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-[#1F1B16] outline-none placeholder:text-[#6B6257]"
+                      placeholder="ATS, minimal, tech..."
+                      aria-label="Rechercher un modèle de CV"
+                    />
+                    {query && (
+                      <button type="button" aria-label="Effacer la recherche" onClick={() => setQuery("")} className="rounded-md p-2 text-[#6B6257] transition hover:bg-[#FAF7F2] hover:text-[#1F1B16]">
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                    <button type="submit" className="shrink-0 rounded-md bg-[#1F1B16] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#1F5C4A]">
+                      Chercher
+                    </button>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {["ATS", "Minimal", "Tech", "Étudiant", "Service client"].map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => setQuery(chip)}
+                        className="font-semibold text-[#1F5C4A] underline decoration-[#DDD3C4] underline-offset-4 transition hover:decoration-[#1F5C4A]"
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                </form>
+              </div>
+
+              <div className="min-w-0 lg:col-span-6 lg:pl-6">
+                <FitCvPreview data={sampleCvData} template={getTemplate("ats")} />
+                <p className="mt-3 text-sm leading-relaxed text-[#6B6257]">
+                  Exemple fictif : Nadia, aide au comptoir à Montréal. Le texte est inventé pour l'exemple,
+                  mais chaque phrase pourrait être expliquée en entrevue.
+                </p>
               </div>
             </section>
 
             {hasDraft && (
-              <section className="animate-fade-up rounded-[28px] border border-[#E4E7F5] bg-white p-5 shadow-[0_18px_45px_rgba(32,35,52,0.07)] md:p-6" style={{ animationDelay: "60ms" }}>
+              <section className="mt-8 rounded-md border border-[#DDD3C4] bg-[#FFFDF8] p-5">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#7655E9]">Ton brouillon</p>
-                    <h2 className="mt-1 text-xl font-extrabold">
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#1F5C4A]">Ton brouillon</p>
+                    <h2 className="mt-1 font-serif text-2xl font-semibold">
                       {cvData.personalInfo.fullName.trim() || "CV sans nom"} {cvData.personalInfo.jobTitle.trim() ? `— ${cvData.personalInfo.jobTitle}` : ""}
                     </h2>
-                    <p className="mt-1 text-sm text-slate-600">
+                    <p className="mt-1 text-sm text-[#6B6257]">
                       Modèle actuel : {template.name}. Complétude : {checklist.done}/{checklist.total} éléments.
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => openEditor("form")} className="rounded-full bg-[#202334] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#7655E9]">
+                    <button type="button" onClick={() => openEditor("form")} className="rounded-md bg-[#1F1B16] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#1F5C4A]">
                       Continuer
                     </button>
-                    <button type="button" onClick={handleExportPdf} disabled={isExportingPdf} className="flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7655E9] to-[#4389E8] px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-50">
+                    <button type="button" onClick={handleExportPdf} disabled={isExportingPdf} className="flex items-center gap-2 rounded-md bg-[#1F5C4A] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#174A3B] disabled:opacity-50">
                       {isExportingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                       PDF
                     </button>
-                    <button type="button" onClick={handleReset} className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:border-red-200 hover:text-red-600">
+                    <button type="button" onClick={handleReset} className="flex items-center gap-2 rounded-md border border-[#DDD3C4] bg-white px-4 py-2.5 text-sm font-bold text-[#6B6257] transition hover:border-red-300 hover:text-red-700">
                       <RotateCcw className="h-4 w-4" />
                       Recommencer
                     </button>
@@ -753,77 +864,97 @@ export default function App() {
               </section>
             )}
 
-            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {filteredActions.map((action, index) => {
-                const Icon = action.icon;
-                return (
-                  <button
-                    key={action.title}
-                    type="button"
-                    onClick={action.onClick}
-                    className="group animate-fade-up rounded-[28px] border border-slate-200/80 bg-white p-5 text-left shadow-[0_16px_40px_rgba(32,35,52,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_55px_rgba(32,35,52,0.11)]"
-                    style={{ animationDelay: `${index * 70}ms` }}
-                  >
-                    <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl transition group-hover:scale-105" style={{ backgroundColor: action.soft, color: action.color }}>
-                      <Icon className="h-6 w-6" />
-                    </span>
-                    <span className="flex items-center justify-between gap-2 text-base font-extrabold">
-                      {action.title}
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-[#7655E9]" />
-                    </span>
-                    <span className="mt-2 block text-sm leading-relaxed text-slate-600">{action.description}</span>
-                  </button>
-                );
-              })}
-              {filteredActions.length === 0 && filteredTemplates.length === 0 && (
-                <div className="rounded-[28px] border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600 md:col-span-2 xl:col-span-4">
-                  Aucune action ne correspond à « {query} ». Efface la recherche pour tout revoir.
+            <section className="grid grid-cols-1 gap-10 py-12 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-7">
+                <h2 className="font-serif text-3xl font-semibold tracking-tight">Par où commencer</h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#6B6257]">
+                  Quatre entrées, selon ce que tu as déjà sous la main : une page blanche, des notes, un ancien CV ou un brouillon à vérifier.
+                </p>
+                <div className="mt-6 border-t border-[#DDD3C4]">
+                  {filteredActions.map((action, index) => (
+                    <button
+                      key={action.title}
+                      type="button"
+                      onClick={action.onClick}
+                      className="group grid w-full grid-cols-[2rem_1fr_auto] items-baseline gap-3 border-b border-[#DDD3C4] py-4 text-left transition hover:bg-white"
+                    >
+                      <span className="font-serif text-lg text-[#1F5C4A]">{index + 1}</span>
+                      <span>
+                        <span className="block text-base font-bold text-[#1F1B16]">{action.title}</span>
+                        <span className="mt-1 block text-sm leading-relaxed text-[#6B6257]">{action.description}</span>
+                      </span>
+                      <ArrowRight className="h-5 w-5 shrink-0 text-[#6B6257] transition group-hover:translate-x-1 group-hover:text-[#1F5C4A]" />
+                    </button>
+                  ))}
+                  {filteredActions.length === 0 && filteredTemplates.length === 0 && (
+                    <p className="border-b border-[#DDD3C4] py-4 text-sm text-[#6B6257]">
+                      Rien ne correspond à « {query} ». Efface la recherche pour tout revoir.
+                    </p>
+                  )}
                 </div>
-              )}
+              </div>
+
+              <aside id="avant-apres" className="min-w-0 scroll-mt-24 lg:col-span-5">
+                <div className="rounded-md border border-[#DDD3C4] bg-[#FFFDF8] p-5">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#1F5C4A]">Avant / après</p>
+                  <h3 className="mt-2 font-serif text-2xl font-semibold">La même tâche, dite plus clairement</h3>
+                  <p className="mt-4 text-sm font-bold text-[#6B6257]">Avant</p>
+                  <p className="mt-1 border-l-2 border-[#DDD3C4] pl-3 text-sm leading-relaxed text-[#6B6257]">
+                    « Je faisais la caisse et j'aidais les clients quand ils avaient besoin. »
+                  </p>
+                  <p className="mt-4 text-sm font-bold text-[#1F5C4A]">Après</p>
+                  <p className="mt-1 border-l-2 border-[#1F5C4A] pl-3 text-sm font-semibold leading-relaxed text-[#1F1B16]">
+                    « Accueillir les clients, encaisser les paiements et répondre aux questions au comptoir. »
+                  </p>
+                  <p className="mt-4 text-sm leading-relaxed text-[#6B6257]">
+                    Même fait. Phrase plus claire. Rien d'ajouté : pas de chiffre, pas de titre gonflé, pas d'expérience inventée.
+                  </p>
+                </div>
+              </aside>
             </section>
 
-            <section id="modeles" className="scroll-mt-24 rounded-[32px] border border-slate-200/80 bg-white p-5 shadow-[0_24px_60px_rgba(32,35,52,0.07)] md:p-7">
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#7655E9]">Modèles de CV</p>
-                  <h2 className="mt-1 text-2xl font-extrabold tracking-tight">Choisis un style, garde ton contenu</h2>
-                  <p className="mt-1 text-sm text-slate-600">Chaque modèle change l'aperçu et les couleurs du PDF. Tes informations restent les mêmes.</p>
+            <section id="modeles" className="scroll-mt-24 border-t border-[#DDD3C4] py-12">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="max-w-2xl">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#1F5C4A]">Modèles</p>
+                  <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Des mises en page qui ne parlent pas à ta place</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[#6B6257]">
+                    Six styles, du plus sobre au plus coloré. Changer de modèle ne touche pas à ton texte; ça change seulement la page et le PDF.
+                  </p>
                 </div>
-                <button type="button" onClick={() => setQuery("")} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 transition hover:border-[#7655E9] hover:text-[#5B3FD4]">
+                <button type="button" onClick={() => setQuery("")} className="rounded-md border border-[#DDD3C4] bg-white px-4 py-2 text-sm font-bold text-[#1F1B16] transition hover:border-[#1F5C4A]">
                   Tout voir
                 </button>
               </div>
 
               {filteredTemplates.length > 0 ? (
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-12">
                   {filteredTemplates.map((item, index) => {
                     const selected = item.id === template.id;
+                    const span = index === 0 ? "xl:col-span-5" : index === 1 ? "xl:col-span-4" : index === 2 ? "xl:col-span-3" : "xl:col-span-4";
                     return (
                       <article
                         key={item.id}
-                        className={`group animate-fade-up rounded-[28px] border bg-white p-4 shadow-[0_16px_40px_rgba(32,35,52,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_26px_60px_rgba(32,35,52,0.12)] ${
-                          selected ? "border-[#7655E9] ring-2 ring-[#E7E1FF]" : "border-slate-200"
-                        }`}
-                        style={{ animationDelay: `${index * 60}ms` }}
+                        className={`rounded-md border bg-[#FFFDF8] p-4 ${span} ${selected ? "border-[#1F5C4A]" : "border-[#DDD3C4]"}`}
                       >
                         <TemplateMini template={item} />
                         <div className="mt-4 flex items-start justify-between gap-3">
                           <div>
-                            <h3 className="font-extrabold">{item.name}</h3>
-                            <p className="mt-1 text-sm leading-relaxed text-slate-600">{item.description}</p>
+                            <h3 className="font-serif text-lg font-semibold">{item.name}</h3>
+                            <p className="mt-1 text-sm leading-relaxed text-[#6B6257]">{item.description}</p>
                           </div>
-                          {selected && <span className="shrink-0 rounded-full bg-[#F1ECFF] px-2.5 py-1 text-[11px] font-bold text-[#5B3FD4]">Actuel</span>}
+                          {selected && <span className="shrink-0 rounded-sm border border-[#1F5C4A] px-2 py-1 text-[11px] font-bold text-[#1F5C4A]">Actuel</span>}
                         </div>
                         <div className="mt-4 flex items-center justify-between gap-3">
                           <span className="flex gap-1.5" aria-hidden="true">
-                            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: item.primary }} />
-                            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: item.secondary }} />
-                            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: item.accent }} />
+                            <span className="h-3 w-3 rounded-sm border border-[#DDD3C4]" style={{ backgroundColor: item.primary }} />
+                            <span className="h-3 w-3 rounded-sm border border-[#DDD3C4]" style={{ backgroundColor: item.secondary }} />
+                            <span className="h-3 w-3 rounded-sm border border-[#DDD3C4]" style={{ backgroundColor: item.accent }} />
                           </span>
                           <button
                             type="button"
                             onClick={() => selectTemplate(item)}
-                            className="rounded-full bg-gradient-to-r from-[#7655E9] to-[#4389E8] px-4 py-2 text-sm font-bold text-white transition hover:brightness-110"
+                            className="rounded-md bg-[#1F5C4A] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#174A3B]"
                           >
                             {selected ? "Ouvrir" : "Utiliser"}
                           </button>
@@ -833,59 +964,50 @@ export default function App() {
                   })}
                 </div>
               ) : (
-                <div className="rounded-[24px] border border-dashed border-slate-300 p-6 text-center">
+                <div className="mt-8 rounded-md border border-dashed border-[#DDD3C4] bg-white p-6">
                   <p className="font-bold">Aucun modèle trouvé pour « {query} »</p>
-                  <p className="mt-1 text-sm text-slate-600">Essaie ATS, violet, vert, minimal, tech ou rose.</p>
-                  <button type="button" onClick={() => setQuery("")} className="mt-4 rounded-full bg-[#202334] px-4 py-2 text-sm font-bold text-white">
+                  <p className="mt-1 text-sm text-[#6B6257]">Essaie ATS, minimal, tech, étudiant ou service client.</p>
+                  <button type="button" onClick={() => setQuery("")} className="mt-4 rounded-md bg-[#1F1B16] px-4 py-2 text-sm font-bold text-white">
                     Effacer la recherche
                   </button>
                 </div>
               )}
             </section>
 
-            <section id="conseils" className="scroll-mt-24 grid gap-4 lg:grid-cols-3">
-              {[
-                {
-                  title: "1. Écris tes faits",
-                  text: "Entreprises, dates, tâches et école : seulement ce que tu peux expliquer en entrevue.",
-                  icon: FileText,
-                  color: "#7655E9",
-                  soft: "#F1ECFF",
-                },
-                {
-                  title: "2. Formule avec l'IA",
-                  text: "L'IA nettoie les phrases et les puces. Elle ne doit pas ajouter de diplôme, d'employeur ou de chiffre.",
-                  icon: Wand2,
-                  color: "#4389E8",
-                  soft: "#EEF4FF",
-                },
-                {
-                  title: "3. Relis avant d'envoyer",
-                  text: "Vérifie les coordonnées, les dates et le PDF. Un CV honnête inspire plus confiance qu'un CV gonflé.",
-                  icon: ClipboardCheck,
-                  color: "#50B99A",
-                  soft: "#E9F8F2",
-                },
-              ].map((tip, index) => {
-                const Icon = tip.icon;
-                return (
-                  <article key={tip.title} className="animate-fade-up rounded-[28px] border border-slate-200/80 bg-white p-5 shadow-[0_16px_40px_rgba(32,35,52,0.06)]" style={{ animationDelay: `${index * 70}ms` }}>
-                    <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: tip.soft, color: tip.color }}>
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <h3 className="font-extrabold">{tip.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">{tip.text}</p>
-                  </article>
-                );
-              })}
+            <section id="pourquoi" className="scroll-mt-24 grid grid-cols-1 gap-8 border-t border-[#DDD3C4] py-12 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-5">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#1F5C4A]">Pourquoi j'ai créé ça</p>
+                <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight tracking-tight">
+                  Je voulais un CV que je pouvais défendre en entrevue.
+                </h2>
+              </div>
+              <div className="min-w-0 lg:col-span-7">
+                <p className="text-base leading-relaxed text-[#1F1B16]">
+                  Je suis étudiant à Montréal et je postule à des emplois de soir. J'ai vu des générateurs de CV
+                  inventer des diplômes et des chiffres qui sonnent bien, mais qui ne sont pas vrais.
+                </p>
+                <p className="mt-3 text-base leading-relaxed text-[#1F1B16]">
+                  J'ai créé CurriculAI pour m'aider à écrire clairement ce que j'ai vraiment fait — et pour que
+                  d'autres étudiants puissent faire la même chose sans gonfler leur parcours.
+                </p>
+                <p className="mt-4 font-serif text-lg italic text-[#1F5C4A]">— Beni Madimba Yombo, Montréal</p>
+                <div className="mt-6 border-t border-[#DDD3C4] pt-4">
+                  <p className="text-sm font-bold">Ce que l'IA ne fera pas ici</p>
+                  <ul className="mt-2 space-y-1 text-sm leading-relaxed text-[#6B6257]">
+                    <li>Inventer un diplôme, un employeur, une date ou un chiffre.</li>
+                    <li>Remplacer ton texte sans te montrer la proposition.</li>
+                    <li>Envoyer ton CV à ta place.</li>
+                  </ul>
+                </div>
+              </div>
             </section>
           </div>
         ) : (
           <div className="space-y-5">
-            <section className="animate-fade-up rounded-[28px] border border-slate-200/80 bg-white p-4 shadow-[0_18px_45px_rgba(32,35,52,0.07)] md:p-5">
+            <section className="animate-fade-up rounded-md border border-slate-200/80 bg-white p-4 shadow-none md:p-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex items-center gap-3">
-                  <button type="button" onClick={() => setView("home")} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-[#7655E9] hover:text-[#5B3FD4]" aria-label="Retour à l'accueil">
+                  <button type="button" onClick={() => setView("home")} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-[#1F5C4A] hover:text-[#174A3B]" aria-label="Retour à l'accueil">
                     <Home className="h-5 w-5" />
                   </button>
                   <div>
@@ -898,7 +1020,7 @@ export default function App() {
                     <RotateCcw className="h-4 w-4" />
                     Recommencer
                   </button>
-                  <button type="button" onClick={handleExportPdf} disabled={isExportingPdf} className="flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7655E9] to-[#4389E8] px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_28px_rgba(118,85,233,0.26)] transition hover:brightness-110 disabled:opacity-50">
+                  <button type="button" onClick={handleExportPdf} disabled={isExportingPdf} className="flex items-center gap-2 rounded-full bg-[#1F5C4A] px-5 py-2.5 text-sm font-bold text-white shadow-none transition hover:bg-[#174A3B] disabled:opacity-50">
                     {isExportingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                     Télécharger le PDF
                   </button>
@@ -920,10 +1042,10 @@ export default function App() {
                         });
                       }}
                       className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold transition ${
-                        selected ? "border-[#7655E9] bg-[#F1ECFF] text-[#5B3FD4]" : "border-slate-200 bg-white text-slate-600 hover:border-[#7655E9]"
+                        selected ? "border-[#1F5C4A] bg-[#EAF0EC] text-[#174A3B]" : "border-slate-200 bg-white text-slate-600 hover:border-[#1F5C4A]"
                       }`}
                     >
-                      <span className="h-3 w-3 rounded-full" style={{ background: item.gradient }} />
+                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: item.primary }} />
                       {item.name}
                     </button>
                   );
@@ -931,13 +1053,13 @@ export default function App() {
               </div>
             </section>
 
-            <div className="grid grid-cols-2 gap-2 rounded-[24px] border border-slate-200 bg-white p-2 shadow-sm xl:hidden" role="tablist" aria-label="Choisir la vue mobile">
+            <div className="grid grid-cols-2 gap-2 rounded-md border border-slate-200 bg-white p-2 shadow-sm xl:hidden" role="tablist" aria-label="Choisir la vue mobile">
               <button
                 type="button"
                 role="tab"
                 aria-selected={mobileView === "form"}
                 onClick={() => setMobileView("form")}
-                className={`rounded-2xl px-4 py-3 text-sm font-bold transition ${mobileView === "form" ? "bg-gradient-to-r from-[#7655E9] to-[#4389E8] text-white" : "bg-[#F7F8FC] text-slate-600"}`}
+                className={`rounded-2xl px-4 py-3 text-sm font-bold transition ${mobileView === "form" ? "bg-[#1F5C4A] text-white" : "bg-[#FAF7F2] text-slate-600"}`}
               >
                 Formulaire
               </button>
@@ -946,19 +1068,19 @@ export default function App() {
                 role="tab"
                 aria-selected={mobileView === "preview"}
                 onClick={() => setMobileView("preview")}
-                className={`rounded-2xl px-4 py-3 text-sm font-bold transition ${mobileView === "preview" ? "bg-gradient-to-r from-[#7655E9] to-[#4389E8] text-white" : "bg-[#F7F8FC] text-slate-600"}`}
+                className={`rounded-2xl px-4 py-3 text-sm font-bold transition ${mobileView === "preview" ? "bg-[#1F5C4A] text-white" : "bg-[#FAF7F2] text-slate-600"}`}
               >
                 Aperçu
               </button>
             </div>
 
             <div className="flex flex-col gap-5 xl:flex-row">
-              <section className={`${mobileView === "form" ? "block" : "hidden"} w-full rounded-[28px] border border-slate-200/80 bg-white p-5 shadow-[0_18px_45px_rgba(32,35,52,0.07)] sm:p-6 md:p-8 xl:block xl:max-w-2xl xl:flex-1`}>
+              <section className={`${mobileView === "form" ? "block" : "hidden"} w-full rounded-md border border-slate-200/80 bg-white p-5 shadow-none sm:p-6 md:p-8 xl:block xl:max-w-2xl xl:flex-1`}>
                 <CVForm data={cvData} onChange={setCvData} />
               </section>
 
               <div className={`${mobileView === "preview" ? "block" : "hidden"} w-full space-y-5 xl:block xl:w-[660px]`}>
-                <section className="rounded-[28px] border border-slate-200/80 bg-white p-5 shadow-[0_18px_45px_rgba(32,35,52,0.07)]">
+                <section className="rounded-md border border-slate-200/80 bg-white p-5 shadow-none">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="flex items-center gap-2 font-extrabold">
@@ -970,7 +1092,7 @@ export default function App() {
                     <span className="rounded-full bg-[#E9F8F2] px-3 py-1 text-sm font-extrabold text-[#176B52]">{checklist.percent} %</span>
                   </div>
                   <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full rounded-full bg-gradient-to-r from-[#50B99A] to-[#4389E8] transition-all duration-500" style={{ width: `${checklist.percent}%` }} />
+                    <div className="h-full rounded-full bg-[#1F5C4A] transition-all duration-500" style={{ width: `${checklist.percent}%` }} />
                   </div>
                   <ul className="mt-4 space-y-2.5">
                     {checklist.items.map((item) => (
@@ -987,9 +1109,9 @@ export default function App() {
                   </ul>
                 </section>
 
-                <section id="apercu" className="no-print rounded-[28px] border border-slate-200/80 bg-white p-3 shadow-[0_18px_45px_rgba(32,35,52,0.07)] sm:p-4 md:p-5">
+                <section id="apercu" className="no-print rounded-md border border-slate-200/80 bg-white p-3 shadow-none sm:p-4 md:p-5">
                   <div className="mb-3 px-1">
-                    <h2 className="text-sm font-extrabold uppercase tracking-[0.14em] text-[#202334]">Aperçu</h2>
+                    <h2 className="text-sm font-extrabold uppercase tracking-[0.14em] text-[#1F1B16]">Aperçu</h2>
                     <p className="mt-1 text-xs leading-relaxed text-slate-600">
                       Sur téléphone, la page s'ajuste à l'écran. Utilise le zoom pour lire les détails.
                     </p>
@@ -1004,13 +1126,13 @@ export default function App() {
 
       <footer className="hidden border-t border-slate-200 bg-white px-4 py-5 text-center lg:block">
         <p className="text-xs leading-relaxed text-slate-500">
-          Conçu par <span className="font-bold text-[#5B3FD4]">Beni Madimba Yombo</span> à Montréal.
+          Conçu par <span className="font-bold text-[#174A3B]">Beni Madimba Yombo</span> à Montréal.
           Tes informations restent dans ton navigateur; relis toujours ton CV avant de l'envoyer.
         </p>
       </footer>
 
-      <nav className="fixed inset-x-3 bottom-3 z-50 grid grid-cols-4 gap-1 rounded-[24px] border border-slate-200 bg-white/95 p-1.5 shadow-[0_20px_50px_rgba(32,35,52,0.18)] backdrop-blur lg:hidden" aria-label="Navigation mobile">
-        <button type="button" onClick={() => setView("home")} className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-bold ${view === "home" ? "bg-[#F1ECFF] text-[#5B3FD4]" : "text-slate-500"}`}>
+      <nav className="fixed inset-x-3 bottom-3 z-50 grid grid-cols-4 gap-1 rounded-md border border-slate-200 bg-white/95 p-1.5 shadow-none backdrop-blur lg:hidden" aria-label="Navigation mobile">
+        <button type="button" onClick={() => setView("home")} className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-bold ${view === "home" ? "bg-[#EAF0EC] text-[#174A3B]" : "text-slate-500"}`}>
           <Home className="h-5 w-5" />
           Accueil
         </button>
@@ -1018,11 +1140,11 @@ export default function App() {
           <LayoutTemplate className="h-5 w-5" />
           Modèles
         </button>
-        <button type="button" onClick={() => openEditor("form")} className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-bold ${view === "editor" ? "bg-[#F1ECFF] text-[#5B3FD4]" : "text-slate-500"}`}>
+        <button type="button" onClick={() => openEditor("form")} className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-bold ${view === "editor" ? "bg-[#EAF0EC] text-[#174A3B]" : "text-slate-500"}`}>
           <FileText className="h-5 w-5" />
           Mon CV
         </button>
-        <button type="button" onClick={handleExportPdf} disabled={isExportingPdf} className="flex flex-col items-center gap-1 rounded-2xl bg-gradient-to-r from-[#7655E9] to-[#4389E8] px-2 py-2 text-[11px] font-bold text-white disabled:opacity-50">
+        <button type="button" onClick={handleExportPdf} disabled={isExportingPdf} className="flex flex-col items-center gap-1 rounded-2xl bg-[#1F5C4A] px-2 py-2 text-[11px] font-bold text-white disabled:opacity-50">
           {isExportingPdf ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
           PDF
         </button>

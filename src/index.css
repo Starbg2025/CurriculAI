@@ -32,15 +32,26 @@
   --color-stone-950: #0c0a09;
 }
 
+:root {
+  --paper: #FAF7F2;
+  --card: #FFFDF8;
+  --ink: #1F1B16;
+  --muted: #6B6257;
+  --accent: #1F5C4A;
+  --accent-dark: #174A3B;
+  --line: #DDD3C4;
+  --space-section: clamp(3rem, 7vw, 5.5rem);
+}
+
 @layer base {
   body {
-    @apply bg-[#F7F8FC] text-[#202334] antialiased;
+    @apply bg-[#FAF7F2] text-[#1F1B16] antialiased;
     text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background: #E7E1FF;
-    color: #202334;
+    background: #DCE8E1;
+    color: #1F1B16;
   }
 
   button,
@@ -50,9 +61,23 @@
   }
 
   :focus-visible {
-    outline: 2px solid #7655E9;
+    outline: 2px solid #1F5C4A;
     outline-offset: 2px;
   }
+}
+
+.hand-underline {
+  position: relative;
+  white-space: nowrap;
+}
+
+.hand-underline svg {
+  position: absolute;
+  left: 0;
+  bottom: -0.14em;
+  width: 100%;
+  height: 0.22em;
+  overflow: visible;
 }
 
 @keyframes fade-up {
