@@ -71,7 +71,7 @@ export async function processChatRequest(
   }
 }
 
-export async function generateCVSummary(jobTitle: string, keyPoints: string): Promise<string> {
+export async function generateCVSummary(jobTitle: string, keyPoints: string, currentSummary = ""): Promise<string> {
   try {
     const data = await callGemini<unknown>("summary", { jobTitle, keyPoints });
     const cleaned = cleanAiText(data.text || "", "paragraph");
@@ -83,12 +83,12 @@ export async function generateCVSummary(jobTitle: string, keyPoints: string): Pr
       (word) => lowerCleaned.includes(word) && !lowerOriginal.includes(word),
     );
     if (!cleaned || addedEmbellishment || lowerCleaned === lowerOriginal) {
-      return improveSummaryText(jobTitle, keyPoints);
+      return improveSummaryText(jobTitle, currentSummary.trim() || keyPoints.split(/\n/)[0] || keyPoints);
     }
     return cleaned;
   } catch (error) {
     console.error("Résumé IA impossible :", error);
-    return improveSummaryText(jobTitle, keyPoints);
+    return improveSummaryText(jobTitle, currentSummary.trim() || keyPoints.split(/\n/)[0] || keyPoints);
   }
 }
 

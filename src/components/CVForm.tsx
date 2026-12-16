@@ -34,6 +34,10 @@ type PendingProposal =
   | { kind: "summary"; text: string }
   | { kind: "experience"; id: string; label: string; text: string };
 
+type PendingReplace =
+  | { kind: "magic" }
+  | { kind: "image"; generated: CVData };
+
 const inputClass =
   "w-full px-4 py-3 bg-[#FAF7F2] border border-[#DDD3C4] rounded-md text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#1F5C4A] focus:ring-2 focus:ring-[#DCE8E1]";
 const smallInputClass =
@@ -89,12 +93,23 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
   const [magicPrompt, setMagicPrompt] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pendingProposal, setPendingProposal] = useState<PendingProposal | null>(null);
+  const [pendingReplace, setPendingReplace] = useState<PendingReplace | null>(null);
   const proposalRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (pendingProposal) {
-      proposalRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    if (!pendingProposal) return;
+    const scrollToProposal = () => {
+      const el = proposalRef.current;
+      if (!el) return;
+      el.scrollIntoView({ behavior: "auto", block: "center" });
+      el.focus({ preventScroll: true });
+    };
+    const raf = window.requestAnimationFrame(scrollToProposal);
+    const timers = [60, 250, 600, 1200, 2000].map((delay) => window.setTimeout(scrollToProposal, delay));
+    return () => {
+      window.cancelAnimationFrame(raf);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
   }, [pendingProposal]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -102,28 +117,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
     setNotice({ type, text });
   };
 
-  const confirmReplaceCurrentCv = (action: string) => {
-    if (!hasCvContent(data)) return true;
-    return window.confirm(
-      `${action} remplacera le CV actuellement dans le formulaire. Veux-tu continuer ?`,
-    );
-  };
-
-  const handleMagicGeneration = async () => {
-    const prompt = magicPrompt.trim();
-    if (prompt.length < 25) {
-      showNotice(
-        "info",
-        "Écris quelques faits réels avant de générer : poste visé, expérience, école, compétences et disponibilité si tu veux l'ajouter.",
-      );
-      return;
-    }
-
-    if (!confirmReplaceCurrentCv("Créer un brouillon à partir de tes notes")) {
-      showNotice("info", "Brouillon annulé. Ton CV actuel n'a pas été touché.");
-      return;
-    }
-
+  const runMagicGeneration = async (prompt: string) => {
     setLoading("magic");
     setNotice(null);
     const generated = await generateFullCVFromPrompt(prompt);
@@ -140,6 +134,25 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
       "success",
       "Brouillon créé à partir de tes notes. Relis chaque ligne avant d'envoyer ton CV : si une phrase ne correspond pas à ton parcours, change-la.",
     );
+  };
+
+  const handleMagicGeneration = async () => {
+    const prompt = magicPrompt.trim();
+    if (prompt.length < 25) {
+      showNotice(
+        "info",
+        "Écris quelques faits réels avant de générer : poste visé, expérience, école, compétences et disponibilité si tu veux l'ajouter.",
+      );
+      return;
+    }
+
+    if (hasCvContent(data)) {
+      setPendingReplace({ kind: "magic" });
+      showNotice("info", "Ton formulaire contient déjà un CV. Confirme dans la page si tu veux le remplacer par le brouillon des notes.");
+      return;
+    }
+
+    await runMagicGeneration(prompt);
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -168,8 +181,9 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
         return;
       }
 
-      if (!confirmReplaceCurrentCv("Importer ce CV")) {
-        showNotice("info", "Import annulé. Ton CV actuel n'a pas été touché.");
+      if (hasCvContent(data)) {
+        setPendingReplace({ kind: "image", generated });
+        showNotice("info", "Ton formulaire contient déjà un CV. Confirme dans la page si tu veux le remplacer par le CV importé.");
         return;
       }
 
@@ -225,7 +239,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
 
     setLoading("summary");
     setNotice(null);
-    const summary = await generateCVSummary(jobTitle, facts);
+    const summary = await generateCVSummary(jobTitle, facts, data.personalInfo.summary);
     setLoading(null);
 
     if (!summary) {
@@ -325,6 +339,26 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
     });
   };
 
+  const confirmPendingReplace = async () => {
+    if (!pendingReplace) return;
+    const pending = pendingReplace;
+    setPendingReplace(null);
+    if (pending.kind === "magic") {
+      await runMagicGeneration(magicPrompt.trim());
+      return;
+    }
+    onChange(mergeGeneratedWithCurrent(pending.generated, data));
+    showNotice(
+      "success",
+      "CV importé depuis l'image. Vérifie surtout les noms, les dates et les coordonnées : une lecture d'image peut faire des erreurs.",
+    );
+  };
+
+  const cancelPendingReplace = () => {
+    setPendingReplace(null);
+    showNotice("info", "Remplacement annulé. Ton CV actuel n'a pas été touché.");
+  };
+
   const applyPendingProposal = () => {
     if (!pendingProposal) return;
     if (pendingProposal.kind === "summary") {
@@ -340,6 +374,40 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
   const dismissPendingProposal = () => {
     setPendingProposal(null);
     showNotice("info", "Proposition écartée. Ton texte actuel n'a pas changé.");
+  };
+
+  const renderProposalPanel = () => {
+    if (!pendingProposal) return null;
+    return (
+
+              <section className="rounded-lg border border-[#1F5C4A] bg-[#FFFDF8] p-5" aria-label="Proposition à relire">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1F5C4A]">
+                  {pendingProposal.kind === "summary" ? "Proposition de résumé" : `Proposition — ${pendingProposal.label}`}
+                </p>
+                <div className="mt-3 whitespace-pre-wrap rounded-md border border-[#DDD3C4] bg-[#FAF7F2] p-4 text-sm leading-relaxed text-[#1F1B16]">
+                  {pendingProposal.text}
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-[#6B6257]">
+                  Rien n'est appliqué tant que tu ne cliques pas. Si une phrase ne correspond pas à ton parcours, garde ton texte.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={applyPendingProposal}
+                    className="rounded-md bg-[#1F5C4A] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#174A3B]"
+                  >
+                    Appliquer cette version
+                  </button>
+                  <button
+                    type="button"
+                    onClick={dismissPendingProposal}
+                    className="rounded-md border border-[#DDD3C4] bg-white px-4 py-2.5 text-sm font-bold text-[#1F1B16] transition hover:border-[#1F5C4A]"
+                  >
+                    Garder mon texte
+                  </button>
+                </div>
+              </section>
+    );
   };
 
   return (
@@ -366,31 +434,22 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
         </div>
       )}
 
-      {pendingProposal && (
-        <section className="rounded-lg border border-[#1F5C4A] bg-[#FFFDF8] p-5" aria-label="Proposition à relire">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1F5C4A]">
-            {pendingProposal.kind === "summary" ? "Proposition de résumé" : `Proposition — ${pendingProposal.label}`}
+      {pendingReplace && (
+        <section className="rounded-md border border-[#1F5C4A] bg-[#FFFDF8] p-5" aria-label="Confirmer le remplacement">
+          <p className="text-sm font-bold text-[#1F1B16]">
+            {pendingReplace.kind === "magic"
+              ? "Remplacer ton CV actuel par le brouillon créé à partir de tes notes ?"
+              : "Remplacer ton CV actuel par le CV importé depuis l'image ?"}
           </p>
-          <div className="mt-3 whitespace-pre-wrap rounded-md border border-[#DDD3C4] bg-[#FAF7F2] p-4 text-sm leading-relaxed text-[#1F1B16]">
-            {pendingProposal.text}
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-[#6B6257]">
-            Rien n'est appliqué tant que tu ne cliques pas. Si une phrase ne correspond pas à ton parcours, garde ton texte.
+          <p className="mt-1 text-sm leading-relaxed text-[#6B6257]">
+            Tes informations actuelles seront remplacées dans le formulaire. Tu pourras relire et corriger chaque ligne ensuite.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={applyPendingProposal}
-              className="rounded-md bg-[#1F5C4A] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#174A3B]"
-            >
-              Appliquer cette version
+            <button type="button" onClick={confirmPendingReplace} className="rounded-md bg-[#1F5C4A] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#174A3B]">
+              Oui, remplacer
             </button>
-            <button
-              type="button"
-              onClick={dismissPendingProposal}
-              className="rounded-md border border-[#DDD3C4] bg-white px-4 py-2.5 text-sm font-bold text-[#1F1B16] transition hover:border-[#1F5C4A]"
-            >
-              Garder mon texte
+            <button type="button" onClick={cancelPendingReplace} className="rounded-md border border-[#DDD3C4] bg-white px-4 py-2.5 text-sm font-bold text-[#1F1B16] transition hover:border-[#1F5C4A]">
+              Garder mon CV actuel
             </button>
           </div>
         </section>
@@ -570,6 +629,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
           <p className="text-xs leading-relaxed text-slate-500">
             L'IA part de ce que tu écris ici et dans tes expériences. Si tu ne donnes pas de fait, elle ne doit pas l'inventer.
           </p>
+          {pendingProposal?.kind === "summary" && renderProposalPanel()}
         </div>
       </section>
 
@@ -665,6 +725,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
                   value={exp.description}
                   onChange={(e) => updateExperience(exp.id, "description", e.target.value)}
                 />
+                {pendingProposal?.kind === "experience" && pendingProposal.id === exp.id && renderProposalPanel()}
               </div>
             </div>
           ))}
