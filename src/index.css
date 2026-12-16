@@ -33,13 +33,17 @@
 }
 
 :root {
-  --paper: #FAF7F2;
-  --card: #FFFDF8;
+  --bg: #FAF7F2;
+  --paper: var(--bg);
+  --card: #FFFFFF;
   --ink: #1F1B16;
   --muted: #6B6257;
   --accent: #1F5C4A;
   --accent-dark: #174A3B;
   --line: #DDD3C4;
+  --soft: #EAF0EC;
+  --radius: 6px;
+  --radius-lg: 8px;
   --space-section: clamp(3rem, 7vw, 5.5rem);
 }
 

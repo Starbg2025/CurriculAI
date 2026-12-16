@@ -7,7 +7,6 @@ import {
   Loader2,
   Plus,
   Send,
-  Sparkles,
   Trash2,
   Wand2,
 } from "lucide-react";
@@ -39,10 +38,10 @@ type PendingReplace =
   | { kind: "image"; generated: CVData };
 
 const inputClass =
-  "w-full px-4 py-3 bg-[#FAF7F2] border border-[#DDD3C4] rounded-md text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#1F5C4A] focus:ring-2 focus:ring-[#DCE8E1]";
+  "w-full px-4 py-3 bg-[var(--bg)] border border-[var(--line)] rounded-md text-sm text-[var(--ink)] placeholder:text-[var(--muted)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--soft)]";
 const smallInputClass =
-  "w-full px-4 py-2.5 bg-[#FAF7F2] border border-[#DDD3C4] rounded-md text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#1F5C4A] focus:ring-2 focus:ring-[#DCE8E1]";
-const labelClass = "text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500";
+  "w-full px-4 py-2.5 bg-[var(--bg)] border border-[var(--line)] rounded-md text-sm text-[var(--ink)] placeholder:text-[var(--muted)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--soft)]";
+const labelClass = "text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]";
 
 function parseTagText(raw: string): string[] {
   return raw
@@ -380,28 +379,28 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
     if (!pendingProposal) return null;
     return (
 
-              <section className="rounded-lg border border-[#1F5C4A] bg-[#FFFDF8] p-5" aria-label="Proposition à relire">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1F5C4A]">
+              <section className="rounded-lg border border-[var(--accent)] bg-[var(--card)] p-5" aria-label="Proposition à relire">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--accent)]">
                   {pendingProposal.kind === "summary" ? "Proposition de résumé" : `Proposition — ${pendingProposal.label}`}
                 </p>
-                <div className="mt-3 whitespace-pre-wrap rounded-md border border-[#DDD3C4] bg-[#FAF7F2] p-4 text-sm leading-relaxed text-[#1F1B16]">
+                <div className="mt-3 whitespace-pre-wrap rounded-md border border-[var(--line)] bg-[var(--bg)] p-4 text-sm leading-relaxed text-[var(--ink)]">
                   {pendingProposal.text}
                 </div>
-                <p className="mt-3 text-xs leading-relaxed text-[#6B6257]">
+                <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]">
                   Rien n'est appliqué tant que tu ne cliques pas. Si une phrase ne correspond pas à ton parcours, garde ton texte.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={applyPendingProposal}
-                    className="rounded-md bg-[#1F5C4A] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#174A3B]"
+                    className="rounded-md bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[var(--accent-dark)]"
                   >
                     Appliquer cette version
                   </button>
                   <button
                     type="button"
                     onClick={dismissPendingProposal}
-                    className="rounded-md border border-[#DDD3C4] bg-white px-4 py-2.5 text-sm font-bold text-[#1F1B16] transition hover:border-[#1F5C4A]"
+                    className="rounded-md border border-[var(--line)] bg-white px-4 py-2.5 text-sm font-bold text-[var(--ink)] transition hover:border-[var(--accent)]"
                   >
                     Garder mon texte
                   </button>
@@ -416,10 +415,10 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
         <div
           className={`flex gap-3 rounded-md border p-4 text-sm leading-relaxed ${
             notice.type === "success"
-              ? "border-[#BFEAD9] bg-[#EAFBF3] text-[#176B52]"
+              ? "border-[var(--line)] bg-[var(--soft)] text-[var(--accent-dark)]"
               : notice.type === "error"
                 ? "border-red-200 bg-red-50 text-red-800"
-                : "border-[#DCE8E1] bg-[#EAF0EC] text-[#174A3B]"
+                : "border-[var(--soft)] bg-[var(--soft)] text-[var(--accent-dark)]"
           }`}
           role="status"
         >
@@ -435,34 +434,32 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
       )}
 
       {pendingReplace && (
-        <section className="rounded-md border border-[#1F5C4A] bg-[#FFFDF8] p-5" aria-label="Confirmer le remplacement">
-          <p className="text-sm font-bold text-[#1F1B16]">
+        <section className="rounded-md border border-[var(--accent)] bg-[var(--card)] p-5" aria-label="Confirmer le remplacement">
+          <p className="text-sm font-bold text-[var(--ink)]">
             {pendingReplace.kind === "magic"
               ? "Remplacer ton CV actuel par le brouillon créé à partir de tes notes ?"
               : "Remplacer ton CV actuel par le CV importé depuis l'image ?"}
           </p>
-          <p className="mt-1 text-sm leading-relaxed text-[#6B6257]">
+          <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
             Tes informations actuelles seront remplacées dans le formulaire. Tu pourras relire et corriger chaque ligne ensuite.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={confirmPendingReplace} className="rounded-md bg-[#1F5C4A] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#174A3B]">
+            <button type="button" onClick={confirmPendingReplace} className="rounded-md bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[var(--accent-dark)]">
               Oui, remplacer
             </button>
-            <button type="button" onClick={cancelPendingReplace} className="rounded-md border border-[#DDD3C4] bg-white px-4 py-2.5 text-sm font-bold text-[#1F1B16] transition hover:border-[#1F5C4A]">
+            <button type="button" onClick={cancelPendingReplace} className="rounded-md border border-[var(--line)] bg-white px-4 py-2.5 text-sm font-bold text-[var(--ink)] transition hover:border-[var(--accent)]">
               Garder mon CV actuel
             </button>
           </div>
         </section>
       )}
 
-      <section id="notes-ia" className="rounded-lg border border-[#DDD3C4] bg-white p-6">
+      <section id="notes-ia" className="rounded-lg border border-[var(--line)] bg-white p-4 sm:p-6">
         <div className="mb-4 flex flex-wrap items-start gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#1F1B16]">
-            <Sparkles className="h-5 w-5 text-white" />
-          </div>
+          <span className="font-serif text-2xl font-semibold text-[var(--accent)]" aria-hidden="true">§</span>
           <div className="min-w-[220px] flex-1">
-            <h2 className="text-lg font-bold leading-tight text-slate-900">Partir de tes notes</h2>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+            <h2 className="text-lg font-bold leading-tight text-[var(--ink)]">Partir de tes notes</h2>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
               Colle tes vraies informations. L'IA les range dans le CV, mais elle ne doit pas inventer
               d'employeur, de diplôme ou de chiffre.
             </p>
@@ -482,7 +479,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={loading !== null}
-              className="flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-[#1F5C4A] hover:bg-[#EAF0EC] disabled:opacity-50"
+              className="flex items-center gap-2 rounded-md border border-[var(--line)] bg-white px-4 py-2 text-xs font-bold text-[var(--ink)] transition hover:border-[var(--accent)] hover:bg-[var(--soft)] disabled:opacity-50"
               title="Importer une ou plusieurs images de CV"
             >
               {loading === "image" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
@@ -494,7 +491,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
         <div className="flex flex-col gap-3">
           <textarea
             id="magic-prompt"
-            className="h-36 w-full resize-none rounded-md border border-[#DDD3C4] bg-white p-4 text-sm leading-relaxed text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#1F5C4A] focus:ring-2 focus:ring-[#DCE8E1] sm:h-28"
+            className="h-36 w-full resize-none rounded-md border border-[var(--line)] bg-white p-4 text-sm leading-relaxed text-[var(--ink)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--soft)] sm:h-28"
             placeholder="Ex. : Poste visé : caissier. Expérience : aide au comptoir dans un café, service aux clients et préparation de commandes. École : secondaire 5 en cours. Compétences : caisse, service à la clientèle, travail d'équipe."
             value={magicPrompt}
             onChange={(e) => setMagicPrompt(e.target.value)}
@@ -503,7 +500,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
             type="button"
             onClick={handleMagicGeneration}
             disabled={loading !== null || !magicPrompt.trim()}
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-[#1F5C4A] px-4 py-3 text-sm font-bold text-white shadow-none transition hover:bg-[#174A3B] active:scale-95 disabled:opacity-50 sm:w-auto sm:self-end sm:py-2.5 sm:text-xs"
+            className="flex w-full items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white transition hover:bg-[var(--accent-dark)] active:scale-95 disabled:opacity-50 sm:w-auto sm:self-end sm:py-2.5 sm:text-xs"
           >
             {loading === "magic" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             Créer le brouillon
@@ -529,7 +526,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
               key={item.label}
               type="button"
               onClick={() => setMagicPrompt(item.text)}
-              className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#1F5C4A] hover:text-slate-900"
+              className="rounded-[var(--radius)] border border-[var(--line)] bg-white px-3 py-1.5 text-[11px] font-semibold text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--ink)]"
             >
               Modèle : {item.label}
             </button>
@@ -538,11 +535,11 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
       </section>
 
       <section>
-        <h2 className="mb-2 flex items-center gap-2 text-xl font-bold text-slate-900">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1F5C4A] text-sm font-bold text-white shadow-sm">1</span>
+        <h2 className="mb-2 flex items-center gap-2 text-xl font-bold text-[var(--ink)]">
+          <span className="font-serif text-xl font-semibold text-[var(--accent)]">1</span>
           Tes coordonnées
         </h2>
-        <p className="mb-6 text-sm text-slate-500">Mets seulement les coordonnées que tu veux voir sur le CV envoyé.</p>
+        <p className="mb-6 text-sm text-[var(--muted)]">Mets seulement les coordonnées que tu veux voir sur le CV envoyé.</p>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -614,7 +611,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
               type="button"
               onClick={handleGenerateSummary}
               disabled={loading !== null}
-              className="flex items-center gap-1.5 rounded-full bg-[#1F5C4A] px-4 py-1.5 text-xs font-bold text-white shadow-none transition hover:bg-[#174A3B] disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[var(--accent-dark)] disabled:opacity-50"
             >
               {loading === "summary" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
               Formuler avec l'IA
@@ -626,7 +623,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
             value={data.personalInfo.summary}
             onChange={(e) => updatePersonalInfo("summary", e.target.value)}
           />
-          <p className="text-xs leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-[var(--muted)]">
             L'IA part de ce que tu écris ici et dans tes expériences. Si tu ne donnes pas de fait, elle ne doit pas l'inventer.
           </p>
           {pendingProposal?.kind === "summary" && renderProposalPanel()}
@@ -635,30 +632,30 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
 
       <section>
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E5D3B3] text-sm font-bold text-[#3E4E50] shadow-sm">2</span>
+          <h2 className="flex items-center gap-2 text-xl font-bold text-[var(--ink)]">
+            <span className="font-serif text-xl font-semibold text-[var(--accent)]">2</span>
             Expériences
           </h2>
           <button
             type="button"
             onClick={addExperience}
-            className="flex items-center gap-1 rounded-md bg-[#1F1B16] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1F5C4A]"
+            className="flex items-center gap-1 rounded-md bg-[var(--ink)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--accent)]"
           >
             <Plus className="h-4 w-4" /> Ajouter
           </button>
         </div>
-        <p className="mb-6 text-sm text-slate-500">
+        <p className="mb-6 text-sm text-[var(--muted)]">
           Emploi, stage, bénévolat ou projet sérieux : mets ce que tu as vraiment fait. Les chiffres seulement si tu les connais.
         </p>
 
         <div className="space-y-6">
           {data.experiences.map((exp) => (
-            <div key={exp.id} className="relative rounded-md border border-[#DDD3C4] bg-[#FDFBF6] p-5 shadow-sm">
+            <div key={exp.id} className="relative rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 sm:p-5">
               <button
                 type="button"
                 aria-label="Supprimer cette expérience"
                 onClick={() => removeExperience(exp.id)}
-                className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-[#DDD3C4] bg-white text-red-400 shadow-md transition hover:bg-red-50"
+                className="absolute -right-2 -top-2 z-10 flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--line)] bg-white text-red-400 transition hover:bg-red-50"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -713,7 +710,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
                     type="button"
                     onClick={() => handleGenerateExperience(exp)}
                     disabled={loading !== null}
-                    className="flex items-center gap-1.5 rounded-lg bg-[#EEF4FF] px-3 py-1.5 text-xs font-bold text-[#315F9E] transition hover:bg-[#DCEBFF] disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-lg bg-[var(--soft)] px-3 py-1.5 text-xs font-bold text-[var(--accent-dark)] transition hover:bg-[var(--soft)] disabled:opacity-50"
                   >
                     {loading === exp.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
                     Mettre en phrases propres
@@ -731,8 +728,8 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
           ))}
 
           {data.experiences.length === 0 && (
-            <div className="rounded-md border-2 border-dashed border-[#DDD3C4] py-10 text-center">
-              <p className="text-sm text-slate-500">Aucune expérience pour le moment. Ajoute un emploi, un bénévolat ou un projet que tu peux expliquer en entrevue.</p>
+            <div className="rounded-md border-2 border-dashed border-[var(--line)] py-10 text-center">
+              <p className="text-sm text-[var(--muted)]">Aucune expérience pour le moment. Ajoute un emploi, un bénévolat ou un projet que tu peux expliquer en entrevue.</p>
             </div>
           )}
         </div>
@@ -740,28 +737,28 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
 
       <section>
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#50B99A] text-sm font-bold text-white shadow-sm">3</span>
+          <h2 className="flex items-center gap-2 text-xl font-bold text-[var(--ink)]">
+            <span className="font-serif text-xl font-semibold text-[var(--accent)]">3</span>
             Formation
           </h2>
           <button
             type="button"
             onClick={addEducation}
-            className="flex items-center gap-1 rounded-md bg-[#1F1B16] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1F5C4A]"
+            className="flex items-center gap-1 rounded-md bg-[var(--ink)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--accent)]"
           >
             <Plus className="h-4 w-4" /> Ajouter
           </button>
         </div>
-        <p className="mb-6 text-sm text-slate-500">École, diplôme en cours ou formation terminée. Si c'est en cours, écris-le clairement.</p>
+        <p className="mb-6 text-sm text-[var(--muted)]">École, diplôme en cours ou formation terminée. Si c'est en cours, écris-le clairement.</p>
 
         <div className="space-y-4">
           {data.education.map((edu) => (
-            <div key={edu.id} className="relative grid grid-cols-1 gap-4 rounded-md border border-[#DDD3C4] bg-[#FDFBF6] p-5 shadow-sm sm:grid-cols-2">
+            <div key={edu.id} className="relative grid grid-cols-1 gap-4 rounded-md border border-[var(--line)] bg-[var(--card)] p-5 sm:grid-cols-2">
               <button
                 type="button"
                 aria-label="Supprimer cette formation"
                 onClick={() => removeEducation(edu.id)}
-                className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-[#DDD3C4] bg-white text-red-500 shadow-md transition hover:bg-red-50"
+                className="absolute -right-2 -top-2 z-10 flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--line)] bg-white text-red-500 transition hover:bg-red-50"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -809,19 +806,19 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
           ))}
 
           {data.education.length === 0 && (
-            <div className="rounded-md border-2 border-dashed border-[#DDD3C4] py-8 text-center">
-              <p className="text-sm text-slate-500">Aucune formation ajoutée.</p>
+            <div className="rounded-md border-2 border-dashed border-[var(--line)] py-8 text-center">
+              <p className="text-sm text-[var(--muted)]">Aucune formation ajoutée.</p>
             </div>
           )}
         </div>
       </section>
 
       <section>
-        <h2 className="mb-2 flex items-center gap-2 text-xl font-bold text-slate-900">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1F1B16] text-sm font-bold text-white shadow-sm">4</span>
+        <h2 className="mb-2 flex items-center gap-2 text-xl font-bold text-[var(--ink)]">
+          <span className="font-serif text-xl font-semibold text-[var(--accent)]">4</span>
           Compétences, langues et intérêts
         </h2>
-        <p className="mb-6 text-sm text-slate-500">Sépare chaque élément par une virgule. Les espaces dans « service à la clientèle » restent normaux.</p>
+        <p className="mb-6 text-sm text-[var(--muted)]">Sépare chaque élément par une virgule. Les espaces dans « service à la clientèle » restent normaux.</p>
 
         <div className="space-y-6">
           <div className="space-y-2">
