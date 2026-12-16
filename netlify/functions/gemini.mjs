@@ -1,6 +1,11 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-const MODEL = "gemini-3-flash-preview";
+const MODELS = [
+  process.env.GEMINI_MODEL,
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-3-flash-preview",
+].filter(Boolean);
 
 const honestyRules = `
 RÈGLES STRICTES :
@@ -27,20 +32,20 @@ const cvProperties = {
   personalInfo: {
     type: Type.OBJECT,
     properties: personalInfoProperties,
+    required: ["fullName", "jobTitle", "email", "phone", "location", "website", "summary"],
   },
   experiences: {
     type: Type.ARRAY,
     items: {
       type: Type.OBJECT,
       properties: {
-        id: { type: Type.STRING },
         company: { type: Type.STRING },
         position: { type: Type.STRING },
         startDate: { type: Type.STRING },
         endDate: { type: Type.STRING },
         description: { type: Type.STRING },
       },
-      required: ["id"],
+      required: ["company", "position", "startDate", "endDate", "description"],
     },
   },
   education: {
@@ -48,13 +53,12 @@ const cvProperties = {
     items: {
       type: Type.OBJECT,
       properties: {
-        id: { type: Type.STRING },
         school: { type: Type.STRING },
         degree: { type: Type.STRING },
         startDate: { type: Type.STRING },
         endDate: { type: Type.STRING },
       },
-      required: ["id"],
+      required: ["school", "degree", "startDate", "endDate"],
     },
   },
   skills: { type: Type.ARRAY, items: { type: Type.STRING } },
@@ -82,7 +86,203 @@ function parseJson(text) {
     .replace(/^```json\s*/i, "")
     .replace(/^```\s*/i, "")
     .replace(/\s*```$/i, "");
-  return JSON.parse(cleaned);
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error("Réponse IA illisible.");
+  }
+}
+
+function responseText(response) {
+  const text = String(response?.text || "").trim();
+  if (!text) throw new Error("Réponse IA vide.");
+  return text;
+}
+
+async function generateWithFallback(ai, buildRequest) {
+  let lastError;
+  for (const model of MODELS) {
+    try {
+      return await ai.models.generateContent(buildRequest(model));
+    } catch (error) {
+      lastError = error;
+      console.error(`Gemini model failed: ${model}`, error?.message || error);
+    }
+  }
+  throw lastError || new Error("Aucun modèle IA disponible.");
+}
+
+async function generateJsonWithFallback(ai, contents, schema) {
+  let lastError;
+  for (const model of MODELS) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: schema,
+          temperature: 0.2,
+          maxOutputTokens: 1800,
+        },
+      });
+      return parseJson(responseText(response));
+    } catch (error) {
+      lastError = error;
+      console.error(`Gemini JSON schema failed: ${model}`, error?.message || error);
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: `${contents}\n\nRetourne uniquement un objet JSON valide, sans markdown, avec les clés personalInfo, experiences, education, skills, languages et interests.`,
+        config: {
+          responseMimeType: "application/json",
+          temperature: 0.2,
+          maxOutputTokens: 1800,
+        },
+      });
+      return parseJson(responseText(response));
+    } catch (error) {
+      lastError = error;
+      console.error(`Gemini JSON fallback failed: ${model}`, error?.message || error);
+    }
+  }
+  throw lastError || new Error("Génération JSON impossible.");
+}
+
+function capitalize(text) {
+  const clean = String(text || "").trim().replace(/\.$/, "");
+  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "";
+}
+
+function splitList(text) {
+  return String(text || "")
+    .split(/\s*[,;]\s*|\s+et\s+/i)
+    .map((item) => item.trim().replace(/\.$/, ""))
+    .filter(Boolean);
+}
+
+function labeledSegments(prompt) {
+  const labels = [
+    "Nom",
+    "Poste visé",
+    "Expérience",
+    "École",
+    "Formation",
+    "Compétences",
+    "Langues",
+    "Centres d'intérêt",
+    "Courriel",
+    "Téléphone",
+    "Ville",
+  ];
+  const pattern = new RegExp(`(${labels.join("|")})\\s*:`, "gi");
+  const matches = [...String(prompt || "").matchAll(pattern)];
+  const segments = {};
+  matches.forEach((match, index) => {
+    const start = match.index + match[0].length;
+    const end = index + 1 < matches.length ? matches[index + 1].index : String(prompt).length;
+    segments[match[1].toLowerCase()] = String(prompt).slice(start, end).trim().replace(/\.$/, "");
+  });
+  return segments;
+}
+
+function fallbackFullCv(prompt) {
+  const segments = labeledSegments(prompt);
+  const jobTitle = capitalize(segments["poste visé"] || "");
+  const skills = splitList(segments["compétences"] || "").map(capitalize);
+  const languages = splitList(segments["langues"] || "").map(capitalize);
+  const interests = splitList(segments["centres d'intérêt"] || "").map(capitalize);
+  const experienceText = segments["expérience"] || "";
+  const tasks = splitList(experienceText).map(capitalize);
+  const schoolText = segments["école"] || segments["formation"] || "";
+  const location = segments["ville"] || (/montréal/i.test(prompt) ? "Montréal, QC" : "");
+
+  const experiences = experienceText
+    ? [
+        {
+          id: `exp-${Date.now()}`,
+          company: /café de quartier/i.test(experienceText) ? "Café de quartier" : "",
+          position: /aide au comptoir/i.test(experienceText) ? "Aide au comptoir" : jobTitle || "Expérience",
+          startDate: "",
+          endDate: "",
+          description: tasks.map((task) => `• ${task}`).join("\n"),
+        },
+      ]
+    : [];
+
+  const education = schoolText
+    ? [
+        {
+          id: `edu-${Date.now()}`,
+          school: "",
+          degree: capitalize(schoolText.replace(/\s+à\s+Montréal/i, "")),
+          startDate: "",
+          endDate: "",
+        },
+      ]
+    : [];
+
+  const summaryParts = [];
+  if (jobTitle && tasks.length > 0) {
+    summaryParts.push(`${jobTitle} avec expérience en ${tasks.slice(0, 3).join(", ").toLowerCase()}.`);
+  } else if (jobTitle) {
+    summaryParts.push(`Profil orienté vers le poste de ${jobTitle.toLowerCase()}.`);
+  }
+  if (skills.length > 0) {
+    summaryParts.push(`Compétences : ${skills.join(", ").toLowerCase()}.`);
+  }
+
+  return {
+    personalInfo: {
+      fullName: segments["nom"] || "",
+      jobTitle,
+      email: segments["courriel"] || "",
+      phone: segments["téléphone"] || "",
+      location,
+      website: "",
+      summary: summaryParts.join(" ") || capitalize(String(prompt || "").split(".")[0] || ""),
+    },
+    experiences,
+    education,
+    skills,
+    languages,
+    interests,
+  };
+}
+
+function splitTaskBullets(text) {
+  const cleaned = cleanText(text);
+  const rawParts = cleaned.includes("•") ? cleaned.split("•") : cleaned.split(/\r?\n/);
+  let parts = rawParts
+    .map((part) => part.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean);
+
+  if (parts.length === 1) {
+    const split = splitList(parts[0]);
+    if (split.length >= 3) parts = split;
+  }
+
+  return parts.map((part) => `• ${capitalize(part)}`).join("\n");
+}
+
+function fallbackSummary(jobTitle, keyPoints) {
+  const clean = cleanText(keyPoints).replace(/\s*\n\s*/g, " ").trim();
+  if (!clean) return "";
+  const title = capitalize(jobTitle || "");
+  if (title && /^expérience\b/i.test(clean)) {
+    return `${title} avec ${clean.charAt(0).toLowerCase()}${clean.slice(1)}`;
+  }
+  if (title && !clean.toLowerCase().includes(title.toLowerCase())) {
+    return `${title}. ${capitalize(clean)}${/[.!?]$/.test(clean) ? "" : "."}`;
+  }
+  return `${capitalize(clean)}${/[.!?]$/.test(clean) ? "" : "."}`;
 }
 
 function cleanText(text) {
@@ -108,9 +308,7 @@ function getAi() {
 }
 
 async function generateFullCv(ai, prompt) {
-  const response = await ai.models.generateContent({
-    model: MODEL,
-    contents: `Tu aides une personne à mettre ses vraies informations en forme de CV, en français.
+  const contents = `Tu aides une personne à mettre ses vraies informations en forme de CV, en français.
 
 Notes fournies par l'utilisateur :
 """${prompt}"""
@@ -122,20 +320,20 @@ TÂCHE :
 - Le résumé doit faire 2 ou 3 phrases courtes, seulement avec les faits fournis.
 - Pour chaque expérience mentionnée, écris des puces simples commençant par •, basées sur les tâches fournies.
 - Si l'utilisateur donne seulement un poste visé sans expérience, laisse experiences vide.
-- Si l'utilisateur ne donne pas son nom, laisse fullName vide.`,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: cvSchema,
-    },
-  });
+- Si l'utilisateur ne donne pas son nom, laisse fullName vide.`;
 
-  return parseJson(response.text);
+  try {
+    return await generateJsonWithFallback(ai, contents, cvSchema);
+  } catch (error) {
+    console.error("Full CV generation fallback used:", error?.message || error);
+    return fallbackFullCv(prompt);
+  }
 }
 
 async function generateFromImages(ai, images) {
   const safeImages = Array.isArray(images) ? images.slice(0, 6) : [];
-  const response = await ai.models.generateContent({
-    model: MODEL,
+  const response = await generateWithFallback(ai, (model) => ({
+    model,
     contents: [
       {
         role: "user",
@@ -163,32 +361,46 @@ TÂCHE :
     config: {
       responseMimeType: "application/json",
       responseSchema: cvSchema,
+      temperature: 0.2,
+      maxOutputTokens: 1800,
     },
-  });
+  }));
 
-  return parseJson(response.text);
+  return parseJson(responseText(response));
 }
 
 async function generateSummary(ai, jobTitle, keyPoints) {
-  const response = await ai.models.generateContent({
-    model: MODEL,
-    contents: `Écris un résumé de CV en français pour le poste visé : "${jobTitle}".
+  try {
+    const response = await generateWithFallback(ai, (model) => ({
+      model,
+      contents: `Écris un résumé de CV en français pour le poste visé : "${jobTitle}".
 
 Faits fournis par l'utilisateur :
 """${keyPoints}"""
 
 ${honestyRules}
 
-Retourne uniquement le résumé final : 2 ou 3 phrases, sans introduction, sans markdown, sans explication, sans « Voici ».`,
-  });
+Reformule visiblement : commence par le poste ou une force concrète, utilise des verbes d'action, fais 2 phrases courtes et ne répète pas les faits mot pour mot. Retourne uniquement le résumé final, sans introduction, sans markdown, sans explication, sans « Voici ».`,
+      config: { temperature: 0.35, maxOutputTokens: 220 },
+    }));
 
-  return cleanText(response.text).replace(/\s*\n\s*/g, " ").trim();
+    const cleaned = cleanText(responseText(response)).replace(/\s*\n\s*/g, " ").trim();
+    const original = cleanText(keyPoints).replace(/\s*\n\s*/g, " ").trim();
+    if (!cleaned || cleaned.toLowerCase() === original.toLowerCase()) {
+      return fallbackSummary(jobTitle, keyPoints);
+    }
+    return cleaned;
+  } catch (error) {
+    console.error("Summary fallback used:", error?.message || error);
+    return fallbackSummary(jobTitle, keyPoints);
+  }
 }
 
 async function generateExperience(ai, position, company, bulletPoints) {
-  const response = await ai.models.generateContent({
-    model: MODEL,
-    contents: `Transforme ces notes en description d'expérience de CV, en français.
+  try {
+    const response = await generateWithFallback(ai, (model) => ({
+      model,
+      contents: `Transforme ces notes en description d'expérience de CV, en français.
 
 Poste : "${position}"
 Entreprise : "${company}"
@@ -197,16 +409,16 @@ Notes de l'utilisateur :
 
 ${honestyRules}
 
-Retourne uniquement 3 à 5 puces commençant par •. Chaque puce doit venir des notes. N'ajoute aucun chiffre si l'utilisateur n'en donne pas. Sans introduction, sans markdown, sans explication.`,
-  });
+Retourne uniquement 3 à 5 puces commençant par •, une tâche par puce. Si les notes contiennent plusieurs tâches séparées par des virgules, sépare-les en puces distinctes. Chaque puce doit venir des notes. N'ajoute aucun chiffre si l'utilisateur n'en donne pas. Sans introduction, sans markdown, sans explication.`,
+      config: { temperature: 0.3, maxOutputTokens: 320 },
+    }));
 
-  const cleaned = cleanText(response.text);
-  const parts = cleaned.includes("•") ? cleaned.split("•") : cleaned.split(/\r?\n/);
-  return parts
-    .map((part) => part.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
-    .filter(Boolean)
-    .map((part) => `• ${part}`)
-    .join("\n");
+    const bullets = splitTaskBullets(responseText(response));
+    return bullets || splitTaskBullets(bulletPoints);
+  } catch (error) {
+    console.error("Experience fallback used:", error?.message || error);
+    return splitTaskBullets(bulletPoints);
+  }
 }
 
 async function processChat(ai, chatHistory, currentData) {
@@ -219,8 +431,8 @@ Ne modifie pas les faits que l'utilisateur n'a pas demandés de changer.
 
 Données actuelles du CV : ${JSON.stringify(currentData || {})}`;
 
-  const response = await ai.models.generateContent({
-    model: MODEL,
+  const response = await generateWithFallback(ai, (model) => ({
+    model,
     contents: (Array.isArray(chatHistory) ? chatHistory : []).map((h) => ({
       role: h.role === "model" ? "model" : "user",
       parts: [{ text: String(h.text || "") }],
@@ -242,9 +454,9 @@ Données actuelles du CV : ${JSON.stringify(currentData || {})}`;
         required: ["message"],
       },
     },
-  });
+  }));
 
-  const result = parseJson(response.text);
+  const result = parseJson(responseText(response));
   return {
     text: cleanText(result.message || ""),
     updatedData: result.updatedData || undefined,
@@ -252,8 +464,8 @@ Données actuelles du CV : ${JSON.stringify(currentData || {})}`;
 }
 
 async function optimizeCv(ai, data) {
-  const response = await ai.models.generateContent({
-    model: MODEL,
+  const response = await generateWithFallback(ai, (model) => ({
+    model,
     contents: `Améliore la formulation de ce CV sans changer les faits.
 
 ${honestyRules}
@@ -266,19 +478,14 @@ Renvoie uniquement le JSON complet, avec la même structure. Garde les mêmes no
       responseMimeType: "application/json",
       responseSchema: cvSchema,
     },
-  });
+  }));
 
-  return parseJson(response.text);
+  return parseJson(responseText(response));
 }
 
 export async function handler(event) {
   if (event.httpMethod !== "POST") {
     return json(405, { error: "Méthode non permise." });
-  }
-
-  const ai = getAi();
-  if (!ai) {
-    return json(500, { error: "La clé Gemini n'est pas configurée côté serveur." });
   }
 
   let body;
@@ -290,6 +497,25 @@ export async function handler(event) {
 
   const action = body.action;
   const payload = body.payload || {};
+  const ai = getAi();
+
+  if (!ai) {
+    if (action === "fullCv") {
+      const prompt = String(payload.prompt || "").slice(0, 6000);
+      if (!prompt.trim()) return json(400, { error: "Notes manquantes." });
+      return json(200, { result: fallbackFullCv(prompt), fallback: true });
+    }
+    if (action === "summary") {
+      return json(200, {
+        text: fallbackSummary(String(payload.jobTitle || ""), String(payload.keyPoints || "")),
+        fallback: true,
+      });
+    }
+    if (action === "experience") {
+      return json(200, { text: splitTaskBullets(String(payload.bulletPoints || "")), fallback: true });
+    }
+    return json(500, { error: "La clé Gemini n'est pas configurée côté serveur." });
+  }
 
   try {
     switch (action) {

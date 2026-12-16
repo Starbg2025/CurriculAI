@@ -457,7 +457,16 @@ export default function App() {
         hint: "Ajoute un emploi, un bénévolat, un projet ou ton école.",
       },
       { label: "Compétences", done: cvData.skills.length >= 2, hint: "Ajoute au moins deux compétences que tu peux expliquer." },
-      { label: "Prêt pour PDF", done: Boolean(p.fullName.trim() && hasDraft), hint: "Le PDF partira avec le modèle choisi." },
+      {
+        label: "Prêt pour PDF",
+        done: Boolean(
+          p.fullName.trim() &&
+            p.jobTitle.trim() &&
+            (p.email.trim() || p.phone.trim()) &&
+            (cvData.experiences.length > 0 || cvData.education.length > 0),
+        ),
+        hint: "Il faut au moins nom, poste, contact et une expérience ou une formation.",
+      },
     ];
     const done = items.filter((item) => item.done).length;
     return { items, done, total: items.length, percent: Math.round((done / items.length) * 100) };
@@ -766,7 +775,7 @@ export default function App() {
                   </button>
                 );
               })}
-              {filteredActions.length === 0 && (
+              {filteredActions.length === 0 && filteredTemplates.length === 0 && (
                 <div className="rounded-[28px] border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600 md:col-span-2 xl:col-span-4">
                   Aucune action ne correspond à « {query} ». Efface la recherche pour tout revoir.
                 </div>
@@ -903,7 +912,13 @@ export default function App() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setTemplateId(item.id)}
+                      onClick={() => {
+                        setTemplateId(item.id);
+                        setNotice({
+                          type: "success",
+                          text: `Modèle « ${item.name} » appliqué. Ton contenu n'a pas changé, seulement la présentation et le PDF.`,
+                        });
+                      }}
                       className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold transition ${
                         selected ? "border-[#7655E9] bg-[#F1ECFF] text-[#5B3FD4]" : "border-slate-200 bg-white text-slate-600 hover:border-[#7655E9]"
                       }`}
