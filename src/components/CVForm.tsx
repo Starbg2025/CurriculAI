@@ -89,6 +89,13 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
   const [magicPrompt, setMagicPrompt] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pendingProposal, setPendingProposal] = useState<PendingProposal | null>(null);
+  const proposalRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (pendingProposal) {
+      proposalRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [pendingProposal]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const showNotice = (type: Notice["type"], text: string) => {

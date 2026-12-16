@@ -76,7 +76,13 @@ export async function generateCVSummary(jobTitle: string, keyPoints: string): Pr
     const data = await callGemini<unknown>("summary", { jobTitle, keyPoints });
     const cleaned = cleanAiText(data.text || "", "paragraph");
     const original = cleanAiText(keyPoints, "paragraph");
-    if (!cleaned || cleaned.toLocaleLowerCase("fr-CA") === original.toLocaleLowerCase("fr-CA")) {
+    const embellishments = ["rigoureux", "rigoureuse", "première expérience", "dynamique", "motivé", "motivée", "excellent", "excellente", "passionné", "passionnée", "chevronné", "chevronnée"];
+    const lowerCleaned = cleaned.toLocaleLowerCase("fr-CA");
+    const lowerOriginal = original.toLocaleLowerCase("fr-CA");
+    const addedEmbellishment = embellishments.some(
+      (word) => lowerCleaned.includes(word) && !lowerOriginal.includes(word),
+    );
+    if (!cleaned || addedEmbellishment || lowerCleaned === lowerOriginal) {
       return improveSummaryText(jobTitle, keyPoints);
     }
     return cleaned;

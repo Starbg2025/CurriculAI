@@ -598,12 +598,11 @@ export default function App() {
 
   const handleSearchSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const first = filteredTemplates[0];
-    if (first) {
-      selectTemplate(first);
+    if (filteredTemplates.length > 0) {
+      scrollToId("modeles");
       return;
     }
-    setNotice({ type: "info", text: "Aucun modèle ne correspond à cette recherche. Essaie « ATS », « violet », « tech » ou « étudiant »." });
+    setNotice({ type: "info", text: "Aucun modèle ne correspond à cette recherche. Essaie « ATS », « minimal », « tech » ou « étudiant »." });
   };
 
   const handleExportPdf = async () => {
@@ -632,9 +631,15 @@ export default function App() {
     }
   };
 
+  const [resetPending, setResetPending] = useState(false);
+
   const handleReset = () => {
     if (!hasDraft) return;
-    if (!window.confirm("Effacer le brouillon actuel et recommencer à zéro ? Le modèle choisi restera le même.")) return;
+    setResetPending(true);
+  };
+
+  const confirmReset = () => {
+    setResetPending(false);
     setCvData(initialCVData);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -749,6 +754,21 @@ export default function App() {
               <X className="h-4 w-4" />
             </button>
           </div>
+        )}
+
+        {resetPending && (
+          <section className="mb-5 rounded-md border border-red-300 bg-red-50 p-4 text-sm leading-relaxed text-red-900" aria-label="Confirmer recommencer">
+            <p className="font-bold">Effacer le brouillon actuel et recommencer à zéro ?</p>
+            <p className="mt-1">Le modèle choisi restera le même. Cette action efface les informations du formulaire sur cet appareil.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={confirmReset} className="rounded-md bg-red-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-800">
+                Oui, recommencer
+              </button>
+              <button type="button" onClick={() => setResetPending(false)} className="rounded-md border border-[#DDD3C4] bg-white px-4 py-2.5 text-sm font-bold text-[#1F1B16] transition hover:border-[#1F5C4A]">
+                Annuler
+              </button>
+            </div>
+          </section>
         )}
 
         {view === "home" ? (
