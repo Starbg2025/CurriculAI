@@ -379,34 +379,122 @@ function TemplateMini({ template }: { template: CvTemplate }) {
   );
 }
 
-function FitCvPreview({ data, template }: { data: CVData; template: CvTemplate }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.5);
-  const baseWidth = 794;
-  const baseHeight = 1123;
-
-  useLayoutEffect(() => {
-    const update = () => {
-      const width = containerRef.current?.clientWidth || 0;
-      if (width > 0) setScale(Math.min(1, width / baseWidth));
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    if (containerRef.current) observer.observe(containerRef.current);
-    window.addEventListener("resize", update);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", update);
-    };
-  }, []);
+function SampleCvDocument() {
+  const sectionTitle = "border-b border-[#1F5C4A] pb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#1F5C4A]";
+  const body = "text-[11px] leading-[1.5] text-[#1A1A1A]";
+  const experiences = [
+    {
+      title: "Aide au comptoir",
+      place: "Café Saint-Henri, Montréal",
+      dates: "juin 2024 – août 2025",
+      bullets: [
+        "Accueillir les clients et prendre les commandes",
+        "Encaisser les paiements et gérer la caisse",
+        "Préparer les boissons et les collations",
+        "Garder le comptoir propre pendant les heures de pointe",
+      ],
+    },
+    {
+      title: "Bénévole à l'accueil",
+      place: "Bibliothèque du quartier, Montréal",
+      dates: "sept. 2023 – mai 2024",
+      bullets: [
+        "Orienter les visiteurs vers les sections et les services",
+        "Ranger les livres retournés",
+        "Aider à préparer les activités pour enfants",
+      ],
+    },
+    {
+      title: "Caissière (emploi d'été)",
+      place: "Marché du quartier, Montréal",
+      dates: "juin 2023 – août 2023",
+      bullets: [
+        "Encaisser les paiements et remettre la monnaie",
+        "Remplir les étagères et vérifier les prix affichés",
+      ],
+    },
+  ];
 
   return (
-    <div ref={containerRef} className="overflow-hidden rounded-md border border-[#DDD3C4] bg-white">
-      <div style={{ width: baseWidth * scale, height: baseHeight * scale }} className="mx-auto">
-        <div style={{ width: baseWidth, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-          <CVPreview data={data} template={template} />
+    <div className="relative">
+      <div className="max-h-[540px] overflow-hidden border border-[#D8D8D8] bg-white lg:max-h-none">
+        <div className="aspect-[8.5/11] w-full overflow-hidden px-[7.5%] py-[5.5%]">
+          <header>
+            <h2 className="font-serif text-[28px] font-semibold leading-none text-[#1A1A1A]">Nadia Roy</h2>
+            <p className="mt-2 text-[12px] font-semibold text-[#3D3D3D]">Aide au comptoir / Service à la clientèle</p>
+            <p className="mt-1.5 text-[11px] text-[#1A1A1A]">
+              nadia.roy@exemple.ca · 514-555-0148 · Montréal (QC)
+            </p>
+            <div className="mt-3 border-b border-[#1F5C4A]" />
+          </header>
+
+          <section className="mt-3">
+            <h3 className={sectionTitle}>Profil</h3>
+            <p className={`${body} mt-2`}>
+              Étudiante en secondaire 5 avec de l'expérience au comptoir et à la caisse. À l'aise avec les
+              clients, les paiements et le travail pendant les heures achalandées.
+            </p>
+          </section>
+
+          <section className="mt-3">
+            <h3 className={sectionTitle}>Expériences</h3>
+            <div className="mt-2 space-y-2.5">
+              {experiences.map((exp) => (
+                <article key={`${exp.title}-${exp.dates}`}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="text-[11.5px] leading-snug text-[#1A1A1A]">
+                      <strong className="font-bold">{exp.title}</strong>
+                      <span> — {exp.place}</span>
+                    </p>
+                    <p className="shrink-0 text-[10.5px] text-[#1A1A1A]">{exp.dates}</p>
+                  </div>
+                  <ul className="mt-1 space-y-0.5">
+                    {exp.bullets.map((bullet) => (
+                      <li key={bullet} className={`${body} flex gap-1.5`}>
+                        <span aria-hidden="true">•</span>
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-3">
+            <h3 className={sectionTitle}>Formation</h3>
+            <div className="mt-2 flex items-baseline justify-between gap-3">
+              <p className="text-[11.5px] leading-snug text-[#1A1A1A]">
+                <strong className="font-bold">Secondaire 5 (en cours)</strong>
+                <span> — École secondaire de Montréal</span>
+              </p>
+              <p className="shrink-0 text-[10.5px] text-[#1A1A1A]">2021 – 2026</p>
+            </div>
+          </section>
+
+          <section className="mt-3">
+            <h3 className={sectionTitle}>Compétences</h3>
+            <p className={`${body} mt-2`}>
+              Service à la clientèle, caisse et paiements, préparation de commandes, travail d'équipe, ponctualité.
+            </p>
+          </section>
+
+          <section className="mt-3">
+            <h3 className={sectionTitle}>Langues</h3>
+            <p className={`${body} mt-2`}>Français (langue maternelle), anglais (fonctionnel).</p>
+          </section>
+
+          <section className="mt-3">
+            <h3 className={sectionTitle}>Intérêts</h3>
+            <p className={`${body} mt-2`}>Lecture, soccer, bénévolat.</p>
+          </section>
         </div>
       </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 lg:hidden"
+        style={{ background: "linear-gradient(to bottom, rgba(250,247,242,0), #FAF7F2)" }}
+      />
     </div>
   );
 }
@@ -847,10 +935,9 @@ export default function App() {
               </div>
 
               <div className="min-w-0 lg:col-span-6 lg:pl-6">
-                <FitCvPreview data={sampleCvData} template={getTemplate("ats")} />
+                <SampleCvDocument />
                 <p className="mt-3 text-sm leading-relaxed text-[#6B6257]">
-                  Exemple fictif : Nadia, aide au comptoir à Montréal. Le texte est inventé pour l'exemple,
-                  mais chaque phrase pourrait être expliquée en entrevue.
+                  Exemple fictif : le texte est inventé, mais chaque phrase pourrait être expliquée en entrevue.
                 </p>
               </div>
             </section>
