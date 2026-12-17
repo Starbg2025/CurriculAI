@@ -604,7 +604,7 @@ function ResponsivePreview({ data, template }: { data: CVData; template: CvTempl
         </div>
       </div>
 
-      <div ref={containerRef} className="max-h-[72vh] overflow-auto rounded-[var(--radius)] bg-[var(--bg)] p-2 sm:p-3">
+      <div ref={containerRef} className={`max-h-[72vh] rounded-[var(--radius)] bg-[var(--bg)] p-2 sm:p-3 ${zoom > 1 ? "overflow-auto" : "overflow-x-hidden overflow-y-auto"}`}>
         <div className="relative mx-auto" style={{ width: baseWidth * scale, height: pageHeight * scale }}>
           <div
             ref={pageRef}
@@ -671,14 +671,20 @@ export default function App() {
 
   const checklist = useMemo(() => {
     const p = cvData.personalInfo;
+    const experienceWithTasks = cvData.experiences.some(
+      (exp) => exp.position.trim() && exp.description.trim(),
+    );
+    const educationWithContent = cvData.education.some(
+      (edu) => edu.degree.trim() || edu.school.trim(),
+    );
     const items = [
       { label: "Nom et poste visé", done: Boolean(p.fullName.trim() && p.jobTitle.trim()), hint: "Ajoute ton nom et l'emploi que tu vises." },
       { label: "Coordonnées", done: Boolean(p.email.trim() || p.phone.trim()), hint: "Ajoute un courriel ou un téléphone joignable." },
       { label: "Résumé relu", done: p.summary.trim().length >= 40, hint: "Écris 2 ou 3 phrases avec tes vrais faits." },
       {
         label: "Expérience ou formation",
-        done: cvData.experiences.length > 0 || cvData.education.length > 0,
-        hint: "Ajoute un emploi, un bénévolat, un projet ou ton école.",
+        done: experienceWithTasks || educationWithContent,
+        hint: "Ajoute un emploi avec ses tâches, un bénévolat, un projet ou ton école.",
       },
       { label: "Compétences", done: cvData.skills.length >= 2, hint: "Ajoute au moins deux compétences que tu peux expliquer." },
       {
@@ -687,9 +693,11 @@ export default function App() {
           p.fullName.trim() &&
             p.jobTitle.trim() &&
             (p.email.trim() || p.phone.trim()) &&
-            (cvData.experiences.length > 0 || cvData.education.length > 0),
+            p.summary.trim().length >= 40 &&
+            cvData.skills.length >= 2 &&
+            (experienceWithTasks || educationWithContent),
         ),
-        hint: "Il faut au moins nom, poste, contact et une expérience ou une formation.",
+        hint: "Il faut nom, poste, contact, un résumé, deux compétences et une expérience avec ses tâches (ou une formation).",
       },
     ];
     const done = items.filter((item) => item.done).length;
@@ -1282,7 +1290,7 @@ export default function App() {
                   <div className="mb-3 px-1">
                     <h2 className="text-sm font-extrabold uppercase tracking-[0.14em] text-[var(--ink)]">Aperçu</h2>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-                      Sur téléphone, la page s'ajuste à l'écran. Utilise le zoom pour lire les détails.
+                      Sur téléphone, la page s'ajuste à l'écran. La page est ajustée à la largeur de ton écran.
                     </p>
                   </div>
                   <ResponsivePreview data={cvData} template={template} />

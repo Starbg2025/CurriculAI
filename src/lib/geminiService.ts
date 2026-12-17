@@ -6,8 +6,8 @@
  * de l'utilisateur et reçoit un texte déjà nettoyé avant affichage.
  */
 
-import type { CVData } from "../types";
-import { cleanAiText, improveExperienceText, improveSummaryText, normalizeCVData } from "./textCleanup";
+import { initialCVData, type CVData } from "../types";
+import { cleanAiText, fixNominalizedBullets, improveExperienceText, improveSummaryText, normalizeCVData } from "./textCleanup";
 
 interface GeminiResponse<T> {
   result?: T;
@@ -29,13 +29,106 @@ async function callGemini<T>(action: string, payload: Record<string, unknown>): 
   return data;
 }
 
+
+function clientFallbackDraft(prompt: string): CVData | null {
+  const text = prompt.replace(/\s+/g, " ").trim();
+  if (!text) return null;
+
+  const labelPattern = /(poste visé|poste|emploi visé|objectif|expérience|experience|emploi|travail|école|ecole|formation|études|etudes|compétences|competences|habiletés|habiletes|langues|intérêts|interets)\s*[:\-]/gi;
+  const segments = new Map<string, string>();
+  const matches = [...text.matchAll(labelPattern)];
+  matches.forEach((match, index) => {
+    const start = (match.index || 0) + match[0].length;
+    const end = index + 1 < matches.length ? matches[index + 1].index : text.length;
+    segments.set(match[1].toLowerCase(), text.slice(start, end).trim().replace(/\.$/, ""));
+  });
+  const grab = (labels: string[]): string => {
+    for (const label of labels) {
+      const value = segments.get(label);
+      if (value) return value;
+    }
+    return "";
+  };
+
+  const jobTitle = grab(["poste visé", "poste", "emploi visé", "objectif"]);
+  const experienceText = grab(["expérience", "experience", "emploi", "travail"]);
+  const educationText = grab(["école", "ecole", "formation", "études", "etudes"]);
+  const skillsText = grab(["compétences", "competences", "habiletés", "habiletes"]);
+
+  if (!jobTitle && !experienceText && !educationText) return null;
+
+  const draft: CVData = JSON.parse(JSON.stringify(initialCVData)) as CVData;
+  draft.personalInfo.jobTitle = jobTitle ? jobTitle.charAt(0).toUpperCase() + jobTitle.slice(1) : "";
+
+  if (experienceText) {
+    const parts = experienceText.split(/[,;]/).map((part) => part.trim()).filter(Boolean);
+    const first = parts[0] || experienceText;
+    const employerMatch = first.match(/^(.+?)\s+(?:chez|dans|pour)\s+(.+)$/i);
+    const position = employerMatch ? employerMatch[1].trim() : first;
+    const company = employerMatch ? employerMatch[2].trim().replace(/^(?:un|une|le|la|les)\s+/i, "") : "";
+    const tasks = parts.slice(1);
+    const description = tasks
+      .map((task) => `• ${task.charAt(0).toUpperCase()}${task.slice(1)}`)
+      .join("\n");
+    draft.experiences = [
+      {
+        id: Math.random().toString(36).slice(2, 9),
+        position: position.charAt(0).toUpperCase() + position.slice(1),
+        company: company ? company.charAt(0).toUpperCase() + company.slice(1) : "",
+        startDate: "",
+        endDate: "",
+        description,
+      },
+    ];
+  }
+
+  if (educationText) {
+    draft.education = [
+      {
+        id: Math.random().toString(36).slice(2, 9),
+        degree: educationText.charAt(0).toUpperCase() + educationText.slice(1),
+        school: "",
+        startDate: "",
+        endDate: "",
+      },
+    ];
+  }
+
+  if (skillsText) {
+    draft.skills = skillsText.split(/[,;]/).map((skill) => skill.trim()).filter(Boolean);
+  }
+
+  const summaryParts: string[] = [];
+  if (draft.personalInfo.jobTitle) summaryParts.push(draft.personalInfo.jobTitle);
+  if (experienceText) summaryParts.push(`expérience : ${experienceText}`);
+  if (draft.skills.length) summaryParts.push(`compétences : ${draft.skills.join(", ")}`);
+  draft.personalInfo.summary = summaryParts.length
+    ? improveSummaryText(draft.personalInfo.jobTitle, summaryParts.join(". "))
+    : "";
+
+  return draft;
+}
+
 export async function generateFullCVFromPrompt(prompt: string): Promise<CVData | null> {
   try {
     const data = await callGemini<unknown>("fullCv", { prompt });
-    return data.result ? normalizeCVData(data.result) : null;
+    if (!data.result) return clientFallbackDraft(prompt);
+    const generated = normalizeCVData(data.result);
+    const fallback = clientFallbackDraft(prompt);
+    if (fallback) {
+      generated.experiences = generated.experiences.map((exp, index) => {
+        if (exp.description.trim()) return exp;
+        const fallbackExp = fallback.experiences[index] || fallback.experiences[0];
+        return fallbackExp?.description ? { ...exp, description: fallbackExp.description } : exp;
+      });
+      if (generated.experiences.length === 0 && fallback.experiences.length > 0) {
+        generated.experiences = fallback.experiences;
+      }
+    }
+    return generated;
   } catch (error) {
     console.error("Génération du CV impossible :", error);
-    return null;
+    return clientFallbackDraft(prompt);
   }
 }
 

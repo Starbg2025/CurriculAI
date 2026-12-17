@@ -299,3 +299,35 @@ export function mergeGeneratedWithCurrent(generated: CVData, current: CVData): C
     },
   };
 }
+
+
+const NOMINAL_TO_VERB: Array<[RegExp, string]> = [
+  [/^encaissage des paiements/i, "Encaisser les paiements"],
+  [/^encaissage/i, "Encaisser"],
+  [/^accueil des clients/i, "Accueillir les clients"],
+  [/^accueil/i, "Accueillir"],
+  [/^enregistrement des articles/i, "Enregistrer les articles"],
+  [/^enregistrement/i, "Enregistrer"],
+  [/^rangement des produits/i, "Ranger les produits"],
+  [/^rangement/i, "Ranger"],
+  [/^préparation des commandes/i, "Préparer les commandes"],
+  [/^préparation/i, "Préparer"],
+  [/^gestion de la caisse/i, "Gérer la caisse"],
+  [/^service aux clients/i, "Servir les clients"],
+];
+
+export function fixNominalizedBullets(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      const bullet = line.replace(/^\s*•\s*/, "").trim();
+      if (!bullet) return line;
+      for (const [pattern, replacement] of NOMINAL_TO_VERB) {
+        if (pattern.test(bullet)) {
+          return `• ${bullet.replace(pattern, replacement)}`;
+        }
+      }
+      return line;
+    })
+    .join("\n");
+}

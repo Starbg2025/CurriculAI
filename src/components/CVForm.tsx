@@ -8,7 +8,6 @@ import {
   Plus,
   Send,
   Trash2,
-  Wand2,
 } from "lucide-react";
 import type { CVData, Education, Experience } from "../types";
 import {
@@ -100,7 +99,8 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
     const scrollToProposal = () => {
       const el = proposalRef.current;
       if (!el) return;
-      el.scrollIntoView({ behavior: "auto", block: "center" });
+      const top = el.getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
       el.focus({ preventScroll: true });
     };
     const raf = window.requestAnimationFrame(scrollToProposal);
@@ -613,7 +613,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
               disabled={loading !== null}
               className="flex items-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[var(--accent-dark)] disabled:opacity-50"
             >
-              {loading === "summary" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+              {loading === "summary" ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
               Formuler avec l'IA
             </button>
           </div>
@@ -712,7 +712,7 @@ export const CVForm: React.FC<CVFormProps> = ({ data, onChange }) => {
                     disabled={loading !== null}
                     className="flex items-center gap-1.5 rounded-lg bg-[var(--soft)] px-3 py-1.5 text-xs font-bold text-[var(--accent-dark)] transition hover:bg-[var(--soft)] disabled:opacity-50"
                   >
-                    {loading === exp.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                    {loading === exp.id ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
                     Mettre en phrases propres
                   </button>
                 </div>

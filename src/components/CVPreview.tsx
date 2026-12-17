@@ -85,13 +85,14 @@ export const CVPreview = forwardRef<HTMLDivElement, CVPreviewProps>(({ data, tem
       )}
 
       <main className="px-[7.5%] pb-10 pt-5">
-        <section>
-          <SectionTitle color={template.accent}>Profil</SectionTitle>
-          <p className="mt-2 text-[11.5px] leading-[1.55]">
-            {personalInfo.summary.trim() || "À remplir : 2 ou 3 phrases sur ton expérience réelle et le poste que tu cherches."}
-          </p>
-        </section>
+        {personalInfo.summary.trim() && (
+          <section>
+            <SectionTitle color={template.accent}>Profil</SectionTitle>
+            <p className="mt-2 text-[11.5px] leading-[1.55]">{personalInfo.summary.trim()}</p>
+          </section>
+        )}
 
+        {experiences.length > 0 && (
         <section className="mt-5">
           <SectionTitle color={template.accent}>Expériences</SectionTitle>
           <div className="mt-2 space-y-4">
@@ -119,12 +120,12 @@ export const CVPreview = forwardRef<HTMLDivElement, CVPreviewProps>(({ data, tem
                   )}
                 </article>
               ))
-            ) : (
-              <p className="text-[11.5px] leading-[1.55]">À remplir : un emploi, un stage, un bénévolat ou un projet que tu peux expliquer en entrevue.</p>
-            )}
+            ) : null}
           </div>
         </section>
+        )}
 
+        {education.length > 0 && (
         <section className="mt-5">
           <SectionTitle color={template.accent}>Formation</SectionTitle>
           <div className="mt-2 space-y-2">
@@ -140,32 +141,31 @@ export const CVPreview = forwardRef<HTMLDivElement, CVPreviewProps>(({ data, tem
                   )}
                 </div>
               ))
-            ) : (
-              <p className="text-[11.5px] leading-[1.55]">À remplir : ton école et ton niveau actuel.</p>
-            )}
+            ) : null}
           </div>
         </section>
+        )}
 
-        <section className="mt-5">
-          <SectionTitle color={template.accent}>Compétences</SectionTitle>
-          <p className="mt-2 text-[11.5px] leading-[1.55]">
-            {data.skills.length > 0 ? `${data.skills.join(", ")}.` : "À remplir : ce que tu sais faire concrètement."}
-          </p>
-        </section>
+        {data.skills.length > 0 && (
+          <section className="mt-5">
+            <SectionTitle color={template.accent}>Compétences</SectionTitle>
+            <p className="mt-2 text-[11.5px] leading-[1.55]">{`${data.skills.join(", ")}.`}</p>
+          </section>
+        )}
 
-        <section className="mt-5">
-          <SectionTitle color={template.accent}>Langues</SectionTitle>
-          <p className="mt-2 text-[11.5px] leading-[1.55]">
-            {data.languages.length > 0 ? `${data.languages.join(", ")}.` : "À remplir : les langues que tu parles."}
-          </p>
-        </section>
+        {data.languages.length > 0 && (
+          <section className="mt-5">
+            <SectionTitle color={template.accent}>Langues</SectionTitle>
+            <p className="mt-2 text-[11.5px] leading-[1.55]">{`${data.languages.join(", ")}.`}</p>
+          </section>
+        )}
 
-        <section className="mt-5">
-          <SectionTitle color={template.accent}>Intérêts</SectionTitle>
-          <p className="mt-2 text-[11.5px] leading-[1.55]">
-            {data.interests.length > 0 ? `${data.interests.join(", ")}.` : "À remplir : une activité qui te ressemble."}
-          </p>
-        </section>
+        {data.interests.length > 0 && (
+          <section className="mt-5">
+            <SectionTitle color={template.accent}>Intérêts</SectionTitle>
+            <p className="mt-2 text-[11.5px] leading-[1.55]">{`${data.interests.join(", ")}.`}</p>
+          </section>
+        )}
       </main>
     </div>
   );
